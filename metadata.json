@@ -1,0 +1,6 @@
+{
+  "name": "FlatX",
+  "description": "Find your perfect flat and flatmate with zero brokerage. Direct owner and tenant listings, lifestyle matching, and verified profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
