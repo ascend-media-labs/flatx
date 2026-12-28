@@ -50,14 +50,14 @@ export function PropertyCard({ listing, onSelect, index = 0, compact = false }: 
       {/* Image Container with Interactive Carousel */}
       <div
         className={`relative w-full overflow-hidden bg-[#F2F4F7] ${
-          compact ? 'h-32 sm:h-36' : 'aspect-[16/10]'
+          compact ? 'h-52 sm:h-56 lg:h-60' : 'aspect-[16/10]'
         }`}
       >
         <SafeImage
           src={photos[photoIdx] || listing.image}
           alt={`${listing.title} in ${listing.locality}, ${listing.city}`}
           fallbackTitle={`${listing.locality} · ${listing.bhk}`}
-          className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+          className="block w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#051320]/60 via-transparent to-[#051320]/20 pointer-events-none" />
 
