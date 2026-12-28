@@ -4,11 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "vite --config frontend/vite.config.ts --port=3000 --host=0.0.0.0",
+    "server": "tsx watch backend/index.ts",
+    "start": "node scripts/start-dev.mjs",
+    "build": "vite build --config frontend/vite.config.ts",
+    "preview": "vite preview --config frontend/vite.config.ts",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc -p frontend/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -21,6 +23,7 @@
     "gsap": "^3.15.1",
     "lenis": "^1.3.32",
     "lucide-react": "^0.546.0",
+    "mysql2": "^3.27.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-router-dom": "^7.18.8",

@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { ArrowDown, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { useUserAuth } from '../hooks/useUserAuth';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -35,6 +36,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { loginUser } = useUserAuth();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
@@ -207,9 +209,10 @@ export function LoginPage() {
       return;
     }
     setError('');
+    loginUser({ name: fullName.trim() || 'FlatX Member', phone: phone.replace(/\D/g, '') });
     setStep('success');
     window.setTimeout(() => {
-      navigate('/listings');
+      navigate('/profile');
     }, 1100);
   };
 

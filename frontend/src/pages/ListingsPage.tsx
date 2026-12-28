@@ -1,13 +1,16 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { Check, ChevronDown, Info, List, Map as MapIcon, MapPin, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { useParams, useSearchParams, Link, Navigate } from 'react-router-dom';
+import { Check, ChevronDown, Heart, Info, List, Map as MapIcon, MapPin, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BENGALURU_LOCALITIES,
   CITIES,
-  DEMO_LISTINGS,
 } from '../data/listings';
+import { useListings } from '../hooks/useListings';
+import { useSavedListings } from '../hooks/useSavedListings';
+import { useUserAuth } from '../hooks/useUserAuth';
 import { PropertyCard } from '../components/PropertyCard';
+import { ListingsMapView } from '../components/ListingsMapView';
 import { SearchBar } from '../components/SearchBar';
 import { EASE_OUT_EXPO, formatINR, PageTransition } from '../components/MotionPrimitives';
 import { useListingPreview } from '../layouts/MainLayout';
@@ -64,6 +67,10 @@ export function ListingsPage({
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { openListing } = useListingPreview();
+  const allListings = useListings();
+  const { savedIds } = useSavedListings();
+  const { user } = useUserAuth();
+  const isSavedView = searchParams.get('saved') === 'true';
 
   const localityFromSlug = useMemo(() => {
     if (!slug) return '';
@@ -127,7 +134,8 @@ export function ListingsPage({
     const q = query.trim().toLowerCase();
     const off = officeQuery.trim().toLowerCase();
 
-    const list = DEMO_LISTINGS.filter((item) => {
+    const list = allListings.filter((item) => {
+      if (isSavedView && !savedIds.includes(item.id)) return false;
       if (city !== 'All' && item.city !== city) return false;
       if (propertyType !== 'All' && item.propertyType !== propertyType) return false;
       if (bhk !== 'All') {
@@ -196,6 +204,9 @@ export function ListingsPage({
     }
     return list;
   }, [
+    allListings,
+    isSavedView,
+    savedIds,
     city,
     propertyType,
     bhk,
@@ -216,6 +227,46 @@ export function ListingsPage({
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  if (isSavedView && !user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isSavedView && savedIds.length === 0) {
+    return (
+      <PageTransition className="bg-white min-h-[calc(100vh-5rem)] px-3 sm:px-5 lg:px-8 py-8 sm:py-10">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#051320]">
+          My Saved Listings
+        </h1>
+
+        <div className="mt-10 sm:mt-14 max-w-lg mx-auto bg-white rounded-2xl border border-[#E6DDD3] shadow-[0_12px_36px_rgba(5,19,32,0.06)] px-6 sm:px-10 py-12 text-center">
+          <div className="mx-auto mb-5 w-16 h-16 flex items-center justify-center">
+            <Heart
+              className="w-12 h-12 text-[#051320] fill-[#ECD5BC] drop-shadow-[2px_3px_0px_#051320]"
+              strokeWidth={1.8}
+            />
+          </div>
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#051320]">
+            No Favorites Yet
+          </h2>
+          <p className="mt-2.5 text-sm text-[#4B6B88] leading-relaxed">
+            You haven&apos;t saved any listings to your favorites.
+            <br />
+            Start exploring and tap the heart icon on listings you love!
+          </p>
+          <div className="mt-7">
+            <Link
+              to="/listings"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_2px_0px_#051320] text-sm font-semibold text-white transition-colors"
+            >
+              <Search className="w-4 h-4" />
+              <span>Browse Listings</span>
+            </Link>
+          </div>
+        </div>
+      </PageTransition>
+    );
+  }
 
   const resetFilters = () => {
     setQuery('');
@@ -240,19 +291,21 @@ export function ListingsPage({
     setSearchParams({});
   };
 
-  const heading =
-    pageTitle ||
-    (localityFromSlug
-      ? `Flats & Rooms in ${localityFromSlug}`
-      : city !== 'All'
-      ? `Listings in ${city}`
-      : propertyType !== 'All'
-      ? `${propertyType} Listings`
-      : 'Browse All Listings');
+  const heading = isSavedView
+    ? 'Saved Properties'
+    : pageTitle ||
+      (localityFromSlug
+        ? `Flats & Rooms in ${localityFromSlug}`
+        : city !== 'All'
+          ? `Listings in ${city}`
+          : propertyType !== 'All'
+            ? `${propertyType} Listings`
+            : 'Browse All Listings');
 
-  const subtitle =
-    pageSubtitle ||
-    'Filter local demo properties by locality, office commute, budget, BHK, furnishing, and flatmate preferences.';
+  const subtitle = isSavedView
+    ? 'Properties you bookmarked with the heart icon are saved right here.'
+    : pageSubtitle ||
+      'Filter local demo properties by locality, office commute, budget, BHK, furnishing, and flatmate preferences.';
 
   const FilterControls = (
     <div className="space-y-6">
@@ -359,11 +412,10 @@ export function ListingsPage({
             return (
               <label
                 key={option}
-                className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs cursor-pointer transition-colors ${
-                  checked
-                    ? 'bg-[#ECFDF1] border-[#046A28] text-[#046A28] font-semibold'
-                    : 'bg-white border-[#E6DDD3] text-[#344054] hover:border-[#051320]/40'
-                }`}
+                className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs cursor-pointer transition-colors ${checked
+                  ? 'bg-[#ECFDF1] border-[#046A28] text-[#046A28] font-semibold'
+                  : 'bg-white border-[#E6DDD3] text-[#344054] hover:border-[#051320]/40'
+                  }`}
               >
                 <input
                   type="checkbox"
@@ -429,11 +481,10 @@ export function ListingsPage({
                 setBhk(option);
                 setPage(1);
               }}
-              className={`py-2 px-2 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
-                bhk === option
-                  ? 'bg-[#046A28] border-[#046A28] text-white'
-                  : 'bg-white border-[#E6DDD3] text-[#475467] hover:border-[#051320]'
-              }`}
+              className={`py-2 px-2 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap ${bhk === option
+                ? 'bg-[#046A28] border-[#046A28] text-white'
+                : 'bg-white border-[#E6DDD3] text-[#475467] hover:border-[#051320]'
+                }`}
             >
               {option}
             </button>
@@ -453,11 +504,10 @@ export function ListingsPage({
                 setGender(opt.label);
                 setPage(1);
               }}
-              className={`py-2 px-2 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1 ${
-                gender === opt.label
-                  ? 'bg-[#046A28] border-[#046A28] text-white'
-                  : 'bg-white border-[#E6DDD3] text-[#475467] hover:border-[#051320]'
-              }`}
+              className={`py-2 px-2 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1 ${gender === opt.label
+                ? 'bg-[#046A28] border-[#046A28] text-white'
+                : 'bg-white border-[#E6DDD3] text-[#475467] hover:border-[#051320]'
+                }`}
             >
               {opt.icon && <span>{opt.icon}</span>}
               <span>{opt.label}</span>
@@ -477,11 +527,10 @@ export function ListingsPage({
                 key={item.label}
                 type="button"
                 onClick={() => toggleAmenity(item.label)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#ECFDF1] border-[#046A28] text-[#046A28]'
-                    : 'bg-white border-[#E6DDD3] text-[#344054] hover:border-[#051320]/40'
-                }`}
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${active
+                  ? 'bg-[#ECFDF1] border-[#046A28] text-[#046A28]'
+                  : 'bg-white border-[#E6DDD3] text-[#344054] hover:border-[#051320]/40'
+                  }`}
               >
                 <span>{item.icon}</span>
                 <span>{item.label}</span>
@@ -584,22 +633,22 @@ export function ListingsPage({
   );
 
   return (
-    <PageTransition className="bg-[#F7EEE5]/55 min-h-screen pb-20">
-      {/* Header band */}
+    <PageTransition className="bg-[#F7EEE5]/55 min-h-screen pb-4">
+      {/* Compact Header Band */}
       <section className="bg-white border-b border-[#E6DDD3]">
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-10 lg:py-12">
-          <p className="text-xs font-medium text-[#667085] mb-2">
+        <div className="w-full px-3 sm:px-5 lg:px-8 py-4 lg:py-5">
+          <p className="text-xs font-medium text-[#667085] mb-1">
             <Link to="/" className="hover:text-[#046A28]">
               Home
             </Link>{' '}
             / Listings
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#051320]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#051320]">
             {heading}
           </h1>
-          <p className="mt-2.5 text-sm sm:text-base text-[#475467] max-w-2xl">{subtitle}</p>
+          <p className="mt-1 text-xs sm:text-sm text-[#475467] lg:whitespace-nowrap">{subtitle}</p>
 
-          <div className="mt-6 flex flex-col xl:flex-row xl:items-end justify-between gap-5">
+          <div className="mt-3.5 flex flex-col xl:flex-row xl:items-end justify-between gap-4">
             <div className="flex-1 max-w-3xl">
               <SearchBar
                 compact
@@ -649,11 +698,10 @@ export function ListingsPage({
                               setSortOpen(false);
                               setPage(1);
                             }}
-                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer text-left ${
-                              active
-                                ? 'bg-[#1E5B3A] text-white'
-                                : 'text-[#344054] hover:bg-[#FAF6F2]'
-                            }`}
+                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer text-left ${active
+                              ? 'bg-[#1E5B3A] text-white'
+                              : 'text-[#344054] hover:bg-[#FAF6F2]'
+                              }`}
                           >
                             <Check className={`w-3.5 h-3.5 shrink-0 ${active ? 'opacity-100' : 'opacity-0'}`} />
                             <span>{option}</span>
@@ -670,11 +718,10 @@ export function ListingsPage({
                 <button
                   type="button"
                   onClick={() => setViewMode('nearby')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer border-r border-[#E6DDD3] ${
-                    viewMode === 'nearby'
-                      ? 'bg-[#1E5B3A] text-white'
-                      : 'bg-white text-[#051320] hover:bg-[#FAF6F2]'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer border-r border-[#E6DDD3] ${viewMode === 'nearby'
+                    ? 'bg-[#1E5B3A] text-white'
+                    : 'bg-white text-[#051320] hover:bg-[#FAF6F2]'
+                    }`}
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>Nearby</span>
@@ -682,11 +729,10 @@ export function ListingsPage({
                 <button
                   type="button"
                   onClick={() => setViewMode('map')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer border-r border-[#E6DDD3] ${
-                    viewMode === 'map'
-                      ? 'bg-[#1E5B3A] text-white'
-                      : 'bg-white text-[#051320] hover:bg-[#FAF6F2]'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer border-r border-[#E6DDD3] ${viewMode === 'map'
+                    ? 'bg-[#1E5B3A] text-white'
+                    : 'bg-white text-[#051320] hover:bg-[#FAF6F2]'
+                    }`}
                 >
                   <MapIcon className="w-3.5 h-3.5" />
                   <span>Map</span>
@@ -694,11 +740,10 @@ export function ListingsPage({
                 <button
                   type="button"
                   onClick={() => setViewMode('area')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                    viewMode === 'area'
-                      ? 'bg-[#1E5B3A] text-white'
-                      : 'bg-white text-[#051320] hover:bg-[#FAF6F2]'
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${viewMode === 'area'
+                    ? 'bg-[#1E5B3A] text-white'
+                    : 'bg-white text-[#051320] hover:bg-[#FAF6F2]'
+                    }`}
                 >
                   <List className="w-3.5 h-3.5" />
                   <span>Area only</span>
@@ -708,7 +753,7 @@ export function ListingsPage({
           </div>
 
           {/* Static Demo Disclaimer */}
-          <div className="mt-5 inline-flex items-start gap-2 text-xs text-[#475467] bg-[#F2F4F7] px-3.5 py-2 rounded-lg">
+          <div className="mt-3 inline-flex items-start gap-2 text-[11px] text-[#475467] bg-[#F2F4F7] px-3 py-1.5 rounded-lg">
             <Info className="w-3.5 h-3.5 text-[#046A28] shrink-0 mt-0.5" />
             <span>
               Interactive local demo data for previewing search, filters, and property layouts. Not live availability or verified contacts.
@@ -718,18 +763,40 @@ export function ListingsPage({
       </section>
 
       {/* Main Content Grid */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 pt-8">
-        <div className="flex flex-col lg:flex-row gap-8">
+      <div className="w-full px-3 sm:px-5 lg:px-8 pt-5">
+        {viewMode === 'map' ? (
+          <ListingsMapView
+            listings={paginated}
+            allFilteredCount={filtered.length}
+            selectedCity={city === 'All' ? 'All Cities' : city}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={(num) => {
+              setPage(num);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectListing={openListing}
+            onOpenMobileFilters={() => setMobileFiltersOpen(true)}
+            onSelectLocality={(loc) => {
+              setQuery(loc);
+              setPage(1);
+            }}
+          />
+        ) : (
+        <div className="flex flex-col lg:flex-row gap-6">
           {/* Desktop Sidebar Filters — Independent Scroll Container */}
           <aside className="hidden lg:block w-72 shrink-0">
-            <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain flatx-scrollbar bg-white border border-[#E6DDD3] rounded-2xl p-6">
+            <div
+              data-lenis-prevent
+              className="sticky top-20 max-h-[calc(100vh-5.75rem)] overflow-y-auto overscroll-contain flatx-scrollbar bg-white border border-[#E6DDD3] rounded-2xl p-5"
+            >
               {FilterControls}
             </div>
           </aside>
 
-          {/* Listings Grid Area — Independent Scroll Container */}
-          <div className="flex-1 min-w-0 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain flatx-scrollbar lg:pr-2">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          {/* Listings Grid Area — Flows Naturally With Page Scroll */}
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -766,13 +833,14 @@ export function ListingsPage({
 
             {paginated.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {paginated.map((listing, idx) => (
                     <PropertyCard
                       key={listing.id}
                       listing={listing}
                       onSelect={openListing}
                       index={idx}
+                      compact
                     />
                   ))}
                 </div>
@@ -788,11 +856,10 @@ export function ListingsPage({
                           setPage(num);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className={`w-10 h-10 rounded-lg text-sm font-semibold tabular-nums border transition-colors cursor-pointer ${
-                          num === currentPage
-                            ? 'bg-[#046A28] border-[#046A28] text-white'
-                            : 'bg-white border-[#E6DDD3] text-[#475467] hover:border-[#051320]'
-                        }`}
+                        className={`w-10 h-10 rounded-lg text-sm font-semibold tabular-nums border transition-colors cursor-pointer ${num === currentPage
+                          ? 'bg-[#046A28] border-[#046A28] text-white'
+                          : 'bg-white border-[#E6DDD3] text-[#475467] hover:border-[#051320]'
+                          }`}
                       >
                         {num}
                       </button>
@@ -838,6 +905,7 @@ export function ListingsPage({
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* Mobile Filters Drawer */}

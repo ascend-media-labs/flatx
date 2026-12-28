@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { DEMO_LISTINGS, Listing } from '../data/listings';
+import { Listing } from '../data/listings';
+import { useListings } from '../hooks/useListings';
 import { PropertyCard } from '../components/PropertyCard';
 import { ScrollReveal } from '../components/MotionPrimitives';
 
@@ -13,12 +14,13 @@ const FILTER_TABS = ['All', 'Pre-Occupied Flat', 'Room for Rent', 'Entire Flat',
 
 export function RecentListingsSection({ onSelectListing }: RecentListingsSectionProps) {
   const [activeTab, setActiveTab] = useState<(typeof FILTER_TABS)[number]>('All');
+  const allListings = useListings();
 
   const visibleListings = useMemo(() => {
-    const bengaluru = DEMO_LISTINGS.filter((item) => item.city === 'Bengaluru');
+    const bengaluru = allListings.filter((item) => item.city === 'Bengaluru');
     if (activeTab === 'All') return bengaluru.slice(0, 6);
     return bengaluru.filter((item) => item.propertyType === activeTab).slice(0, 6);
-  }, [activeTab]);
+  }, [activeTab, allListings]);
 
   return (
     <section className="py-6 lg:py-8 bg-white border-b border-[#E6DDD3]">

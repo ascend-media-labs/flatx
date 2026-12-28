@@ -178,7 +178,7 @@ export function Footer() {
                   { label: 'Saved', to: '/listings?saved=true' },
                   { label: 'Flatmates', to: '/rooms-for-rent-bangalore' },
                   { label: 'Blog', to: '/about' },
-                  { label: 'Post Property', to: '/login' },
+                  { label: 'Post Property', to: '/post-property' },
                 ].map((item) => (
                   <li key={item.label}>
                     <Link

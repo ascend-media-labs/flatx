@@ -13,6 +13,11 @@ import { AboutPage } from './pages/AboutPage';
 import { PricingPage } from './pages/PricingPage';
 import { FaqPage } from './pages/FaqPage';
 import { LoginPage } from './pages/LoginPage';
+import { AdminPage } from './pages/AdminPage';
+import { PostPropertyPage } from './pages/PostPropertyPage';
+import { MessagesPage } from './pages/MessagesPage';
+import { ReferPage } from './pages/ReferPage';
+import { ProfilePage } from './pages/ProfilePage';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -65,11 +70,16 @@ export default function App() {
             <Route path="/locality/:slug" element={<ListingsPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/post-property" element={<PostPropertyPage />} />
+            <Route path="/messages" element={<MessagesPage />} />
+            <Route path="/refer" element={<ReferPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/faq" element={<FaqPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<LoginPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
+          <Route path="/admin" element={<AdminPage />} />
         </Routes>
       </BrowserRouter>
     </MotionConfig>
