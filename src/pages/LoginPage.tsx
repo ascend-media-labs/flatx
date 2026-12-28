@@ -82,6 +82,14 @@ export function LoginPage() {
   };
 
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent('flatx-hero-video', { detail: { active: true } }));
+
+    if (isSignup) {
+      return () => {
+        window.dispatchEvent(new CustomEvent('flatx-hero-video', { detail: { active: false } }));
+      };
+    }
+
     const wrapper = wrapperRef.current;
     const video = videoRef.current;
     if (!wrapper || !video) return;
@@ -165,6 +173,7 @@ export function LoginPage() {
       trigger.kill();
       gsap.ticker.remove(tickerFn);
       lenis.destroy();
+      window.dispatchEvent(new CustomEvent('flatx-hero-video', { detail: { active: false } }));
     };
   }, [isSignup]);
 
@@ -204,27 +213,34 @@ export function LoginPage() {
     }, 1100);
   };
 
-  const showLoginCard = activeStop === 3;
+  const showLoginCard = isSignup || activeStop === 3;
 
   return (
-    <div ref={wrapperRef} className="relative h-[380vh] bg-[#0B0B0C]">
-      {/* Sticky Full-Viewport Scroll-Scrubbed Flat Video Stage (sized below Navbar) */}
-      <div className="sticky top-[76px] h-[calc(100vh-76px)] w-full overflow-hidden flex items-center">
+    <div
+      ref={wrapperRef}
+      className={`relative -mt-[78px] bg-[#0B0B0C] ${isSignup ? 'h-screen' : 'h-[380vh]'}`}
+    >
+      {/* Sticky Full-Viewport Flat Video Stage (behind transparent Navbar) */}
+      <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center pt-16">
         <video
           key={isSignup ? 'signup-video' : 'login-video'}
           ref={videoRef}
-          src={isSignup ? '/assets/videos/signup_scroll.mp4' : '/assets/videos/flatx_view.mp4'}
+          src={isSignup ? '/assets/videos/cta_footer.mp4' : '/assets/videos/flatx_view.mp4'}
+          autoPlay={isSignup}
+          loop={isSignup}
           muted
           playsInline
           preload="auto"
           className="absolute inset-0 w-full h-full object-cover pointer-events-none will-change-transform"
         />
 
-        {/* Subtle Readability Gradient */}
+        {/* Subtle Readability & Blur Overlay (20% blur effect behind Sign Up card) */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${
-            showLoginCard
+            isSignup
+              ? 'bg-[#0B1524]/20 backdrop-blur-[5px]'
+              : showLoginCard
               ? 'bg-[#0B1524]/45 backdrop-blur-[2px]'
               : 'bg-gradient-to-r from-[#0B1524]/55 via-[#0B1524]/15 to-transparent'
           }`}
@@ -235,7 +251,7 @@ export function LoginPage() {
           <button
             type="button"
             onClick={jumpToLogin}
-            className="absolute top-6 right-6 sm:right-10 z-20 min-w-[190px] inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-gradient-to-r from-[#154E33] via-[#1B6B44] to-[#154E33] hover:from-[#185B3A] hover:to-[#228B57] border border-emerald-300/65 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shadow-[0_0_24px_rgba(34,197,94,0.65),0_0_48px_rgba(21,78,51,0.45)] hover:shadow-[0_0_32px_rgba(34,197,94,0.85),0_0_60px_rgba(21,78,51,0.65)] transition-all cursor-pointer"
+            className="absolute top-24 right-6 sm:right-10 z-20 min-w-[190px] inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-gradient-to-r from-[#154E33] via-[#1B6B44] to-[#154E33] hover:from-[#185B3A] hover:to-[#228B57] border border-emerald-300/65 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shadow-[0_0_24px_rgba(34,197,94,0.65),0_0_48px_rgba(21,78,51,0.45)] hover:shadow-[0_0_32px_rgba(34,197,94,0.85),0_0_60px_rgba(21,78,51,0.65)] transition-all cursor-pointer"
           >
             <span>{isSignup ? 'Skip to Sign Up' : 'Skip to Login'}</span>
             <ArrowDown className="w-4 h-4 animate-pulse" />
@@ -467,14 +483,16 @@ export function LoginPage() {
           </div>
         )}
 
-        {/* Thin Bottom Progress Line */}
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-black/15 z-30">
-          <div
-            ref={progressBarRef}
-            className="h-full bg-gradient-to-r from-[#185B3A] to-[#E3A857]"
-            style={{ width: '0%' }}
-          />
-        </div>
+        {/* Thin Bottom Progress Line (Login scroll mode only) */}
+        {!isSignup && (
+          <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-black/15 z-30">
+            <div
+              ref={progressBarRef}
+              className="h-full bg-gradient-to-r from-[#185B3A] to-[#E3A857]"
+              style={{ width: '0%' }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -25,17 +25,14 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    if (location.pathname !== '/') {
-      setHeroVideoActive(false);
-      return;
-    }
+    setHeroVideoActive(false);
     const handleHeroVideo = (e: Event) => {
       const detail = (e as CustomEvent<{ active: boolean }>).detail;
       setHeroVideoActive(Boolean(detail?.active));
     };
     window.addEventListener('flatx-hero-video', handleHeroVideo);
     return () => window.removeEventListener('flatx-hero-video', handleHeroVideo);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     setMobileOpen(false);
