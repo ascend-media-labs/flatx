@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { ArrowDown, ArrowLeft, ArrowRight, CheckCircle2, KeyRound, UserPlus } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -60,6 +60,11 @@ export function LoginPage() {
     setStep('phone');
     setOtp('');
     setError('');
+    targetProgressRef.current = 0;
+    smoothProgressRef.current = 0;
+    lastStopRef.current = 0;
+    setActiveStop(0);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [isSignup]);
 
   const switchAuthMode = (nextMode: 'login' | 'signup') => {
@@ -150,13 +155,18 @@ export function LoginPage() {
 
     rafId = window.requestAnimationFrame(syncVideoFrame);
 
+    const refreshRaf = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+
     return () => {
+      window.cancelAnimationFrame(refreshRaf);
       window.cancelAnimationFrame(rafId);
       trigger.kill();
       gsap.ticker.remove(tickerFn);
       lenis.destroy();
     };
-  }, []);
+  }, [isSignup]);
 
   const jumpToLogin = () => {
     const wrapper = wrapperRef.current;
@@ -201,8 +211,9 @@ export function LoginPage() {
       {/* Sticky Full-Viewport Scroll-Scrubbed Flat Video Stage (sized below Navbar) */}
       <div className="sticky top-[76px] h-[calc(100vh-76px)] w-full overflow-hidden flex items-center">
         <video
+          key={isSignup ? 'signup-video' : 'login-video'}
           ref={videoRef}
-          src="/assets/videos/flatx_view.mp4"
+          src={isSignup ? '/assets/videos/signup_scroll.mp4' : '/assets/videos/flatx_view.mp4'}
           muted
           playsInline
           preload="auto"
@@ -257,32 +268,23 @@ export function LoginPage() {
           </div>
         )}
 
-        {/* Stop 4 (End of Scroll): Login / Sign Up Interface */}
+        {/* Stop 4 (End of Scroll): Clean White Login / Sign Up Card matching Reference */}
         {showLoginCard && (
           <div className="relative z-20 w-full px-4 sm:px-6 lg:px-8 xl:px-10 flex justify-center">
-            <div className="w-full max-w-[460px] rounded-[24px] bg-[#141518]/95 border border-white/15 shadow-[0_28px_80px_rgba(0,0,0,0.55)] p-7 sm:p-9">
-              {/* Header */}
-              <div className="flex items-center gap-3.5 mb-5">
-                <div className="w-12 h-12 rounded-xl bg-[#1D5B3C] border border-white/10 text-[#F2F0EB] flex items-center justify-center shrink-0 shadow-sm">
-                  {isSignup ? <UserPlus className="w-5 h-5" /> : <KeyRound className="w-5 h-5" />}
-                </div>
-                <div>
-                  <h1 className="font-display text-2xl font-bold text-[#F2F0EB] tracking-[-0.02em]">
-                    {isSignup ? 'Create Your Account' : 'Welcome Back!'}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-[#98A2B3] mt-0.5">
-                    {isSignup
-                      ? 'Join FlatX today and start your search'
-                      : 'Log in to find your Perfect Flat & Flatmate'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Security Banner */}
-              <div className="mb-5 py-2.5 px-3.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#98A2B3]">
-                {isSignup
-                  ? '🔒 100% secure. No spam. Pinky promise. 🤞'
-                  : '100% secure. No spam. Direct verified access.'}
+            <div className="w-full max-w-[460px] rounded-[24px] bg-white border border-[#E5E7EB] shadow-[0_24px_70px_rgba(15,23,42,0.16)] p-7 sm:p-9">
+              {/* Centered Header */}
+              <div className="text-center mb-6">
+                <h1 className="font-display text-2xl sm:text-[26px] font-bold text-[#111827] tracking-[-0.02em]">
+                  {isSignup ? 'Create Your Account' : 'Welcome Back!'}
+                </h1>
+                <p className="text-sm text-[#4B5563] mt-1.5">
+                  {isSignup
+                    ? 'Join FlatX today and start your search'
+                    : 'Log In to find your Perfect Flat & Flatmate'}
+                </p>
+                <p className="text-xs text-[#6B7280] mt-2">
+                  🔒 100% secure. No spam. Pinky promise. 🤞
+                </p>
               </div>
 
               {step === 'phone' && (
@@ -291,7 +293,7 @@ export function LoginPage() {
                     <div>
                       <label
                         htmlFor="signup-name"
-                        className="block text-xs sm:text-sm font-semibold text-[#F2F0EB] mb-2"
+                        className="block text-xs sm:text-sm font-medium text-[#111827] mb-1.5"
                       >
                         Full Name *
                       </label>
@@ -304,7 +306,7 @@ export function LoginPage() {
                           if (error) setError('');
                         }}
                         placeholder="John Doe"
-                        className="w-full px-4 py-3 text-sm text-[#F2F0EB] placeholder:text-[#6B7280] bg-[#0E0F12] border border-white/15 rounded-xl focus:outline-none focus:border-[#1D5B3C] focus:ring-2 focus:ring-[#1D5B3C]/30 transition-all"
+                        className="w-full px-4 py-3 text-sm text-[#111827] placeholder:text-[#9CA3AF] bg-white border border-[#D1D5DB] rounded-xl focus:outline-none focus:border-[#2B6644] focus:ring-2 focus:ring-[#2B6644]/20 transition-all"
                       />
                     </div>
                   )}
@@ -312,13 +314,13 @@ export function LoginPage() {
                   <div>
                     <label
                       htmlFor="login-phone"
-                      className="block text-xs sm:text-sm font-semibold text-[#F2F0EB] mb-2"
+                      className="block text-xs sm:text-sm font-medium text-[#111827] mb-1.5"
                     >
                       Phone Number
                     </label>
 
-                    <div className="flex items-center border border-white/15 rounded-xl overflow-hidden bg-[#0E0F12] focus-within:border-[#1D5B3C] focus-within:ring-2 focus-within:ring-[#1D5B3C]/30 transition-all">
-                      <span className="px-4 py-3 text-sm font-semibold text-[#F2F0EB] border-r border-white/10 shrink-0 select-none">
+                    <div className="flex items-center border border-[#D1D5DB] rounded-xl overflow-hidden bg-white focus-within:border-[#2B6644] focus-within:ring-2 focus-within:ring-[#2B6644]/20 transition-all">
+                      <span className="px-4 py-3 text-sm font-medium text-[#374151] border-r border-[#D1D5DB] shrink-0 select-none">
                         +91
                       </span>
                       <input
@@ -332,7 +334,7 @@ export function LoginPage() {
                           if (error) setError('');
                         }}
                         placeholder="9876543210"
-                        className="w-full px-4 py-3 text-sm text-[#F2F0EB] placeholder:text-[#6B7280] bg-transparent focus:outline-none tabular-nums"
+                        className="w-full px-4 py-3 text-sm text-[#111827] placeholder:text-[#9CA3AF] bg-transparent focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
@@ -342,7 +344,7 @@ export function LoginPage() {
                       <button
                         type="button"
                         onClick={() => setShowReferral((prev) => !prev)}
-                        className="text-xs sm:text-sm font-semibold text-[#4ADE80] hover:text-[#86EFAC] transition-colors cursor-pointer"
+                        className="text-xs sm:text-sm font-medium text-[#1E5B3A] hover:text-[#154E33] transition-colors cursor-pointer"
                       >
                         Have a referral code?
                       </button>
@@ -352,22 +354,21 @@ export function LoginPage() {
                           value={referralCode}
                           onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
                           placeholder="Enter referral code (optional)"
-                          className="mt-2 w-full px-4 py-2.5 text-sm text-[#F2F0EB] placeholder:text-[#6B7280] bg-[#0E0F12] border border-white/15 rounded-xl focus:outline-none focus:border-[#1D5B3C] focus:ring-2 focus:ring-[#1D5B3C]/30 transition-all"
+                          className="mt-2 w-full px-4 py-2.5 text-sm text-[#111827] placeholder:text-[#9CA3AF] bg-white border border-[#D1D5DB] rounded-xl focus:outline-none focus:border-[#2B6644] focus:ring-2 focus:ring-[#2B6644]/20 transition-all"
                         />
                       )}
                     </div>
                   )}
 
                   {error && (
-                    <p className="text-xs font-medium text-[#FF6B4A]">{error}</p>
+                    <p className="text-xs font-medium text-[#DC2626]">{error}</p>
                   )}
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-5 rounded-xl bg-[#185B3A] hover:bg-[#1E6D46] text-[#F2F0EB] text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(24,91,58,0.35)] transition-all cursor-pointer"
+                    className="w-full py-3.5 px-5 rounded-xl bg-[#2B6644] hover:bg-[#235438] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(43,102,68,0.28)] transition-all cursor-pointer"
                   >
                     <span>{isSignup ? 'Send OTP for Signup' : 'Send OTP for Login'}</span>
-                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
               )}
@@ -377,7 +378,7 @@ export function LoginPage() {
                   <div className="flex items-center justify-between mb-2">
                     <label
                       htmlFor="login-otp"
-                      className="text-xs sm:text-sm font-semibold text-[#F2F0EB]"
+                      className="text-xs sm:text-sm font-medium text-[#111827]"
                     >
                       Enter OTP sent to +91 {phone}
                     </label>
@@ -388,7 +389,7 @@ export function LoginPage() {
                         setOtp('');
                         setError('');
                       }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#E3A857] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
                     >
                       <ArrowLeft className="w-3 h-3" />
                       Change
@@ -406,16 +407,16 @@ export function LoginPage() {
                       if (error) setError('');
                     }}
                     placeholder="Enter 4–6 digit OTP (demo: 1234)"
-                    className="w-full px-4 py-3.5 text-sm text-[#F2F0EB] placeholder:text-[#6B7280] bg-[#0E0F12] border border-white/15 rounded-xl focus:outline-none focus:border-[#1D5B3C] focus:ring-2 focus:ring-[#1D5B3C]/30 tracking-widest tabular-nums"
+                    className="w-full px-4 py-3 text-sm text-[#111827] placeholder:text-[#9CA3AF] bg-white border border-[#D1D5DB] rounded-xl focus:outline-none focus:border-[#2B6644] focus:ring-2 focus:ring-[#2B6644]/20 tracking-widest tabular-nums"
                   />
 
                   {error && (
-                    <p className="mt-2 text-xs font-medium text-[#FF6B4A]">{error}</p>
+                    <p className="mt-2 text-xs font-medium text-[#DC2626]">{error}</p>
                   )}
 
                   <button
                     type="submit"
-                    className="mt-5 w-full py-3.5 px-5 rounded-xl bg-[#185B3A] hover:bg-[#1E6D46] text-[#F2F0EB] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="mt-5 w-full py-3.5 px-5 rounded-xl bg-[#2B6644] hover:bg-[#235438] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <span>{isSignup ? 'Verify & Sign Up' : 'Verify & Log In'}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -425,26 +426,26 @@ export function LoginPage() {
 
               {step === 'success' && (
                 <div className="py-6 text-center">
-                  <div className="mx-auto w-12 h-12 rounded-full bg-[#185B3A]/30 border border-[#228B57]/40 text-[#4ADE80] flex items-center justify-center mb-3">
+                  <div className="mx-auto w-12 h-12 rounded-full bg-[#ECFDF3] border border-[#A6F4C5] text-[#15803D] flex items-center justify-center mb-3">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
-                  <div className="font-display text-base font-bold text-[#F2F0EB]">
+                  <div className="font-display text-base font-bold text-[#111827]">
                     {isSignup ? 'Account created successfully' : 'Logged in successfully'}
                   </div>
-                  <p className="mt-1 text-xs text-[#98A2B3]">
+                  <p className="mt-1 text-xs text-[#6B7280]">
                     Redirecting you to Flats &amp; Flatmates...
                   </p>
                 </div>
               )}
 
-              <p className="mt-5 text-center text-xs sm:text-sm text-[#98A2B3]">
+              <p className="mt-5 text-center text-xs sm:text-sm text-[#4B5563]">
                 {isSignup ? (
                   <>
                     Already have an account?{' '}
                     <button
                       type="button"
                       onClick={() => switchAuthMode('login')}
-                      className="font-semibold text-[#E3A857] hover:underline cursor-pointer"
+                      className="font-medium text-[#2563EB] hover:underline cursor-pointer"
                     >
                       Log In
                     </button>
@@ -455,7 +456,7 @@ export function LoginPage() {
                     <button
                       type="button"
                       onClick={() => switchAuthMode('signup')}
-                      className="font-semibold text-[#E3A857] hover:underline cursor-pointer"
+                      className="font-medium text-[#2563EB] hover:underline cursor-pointer"
                     >
                       Sign Up
                     </button>
