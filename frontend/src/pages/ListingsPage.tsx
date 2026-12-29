@@ -1518,25 +1518,67 @@ export function ListingsPage({
                   ))}
                 </div>
 
-                {/* Pagination */}
+                {/* Premium Pagination with Previous & Next */}
                 {totalPages > 1 && (
-                  <div className="mt-10 flex items-center justify-center gap-2">
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+                  <div className="mt-10 flex items-center justify-center">
+                    <nav
+                      aria-label="Listings pagination"
+                      className="inline-flex items-center gap-1.5 p-1.5 rounded-full bg-white border border-[#E6DDD3] shadow-[0_10px_28px_rgba(5,19,32,0.06)]"
+                    >
                       <button
-                        key={num}
                         type="button"
+                        disabled={currentPage <= 1}
                         onClick={() => {
-                          setPage(num);
+                          setPage((p) => Math.max(1, p - 1));
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className={`w-10 h-10 rounded-lg text-sm font-semibold tabular-nums border transition-colors cursor-pointer ${num === currentPage
-                          ? 'bg-[#046A28] border-[#046A28] text-white'
-                          : 'bg-white border-[#E6DDD3] text-[#475467] hover:border-[#051320]'
-                          }`}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+                          currentPage <= 1
+                            ? 'text-[#98A2B3] cursor-not-allowed'
+                            : 'text-[#051320] hover:bg-[#FAF6F2] cursor-pointer'
+                        }`}
                       >
-                        {num}
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Previous</span>
                       </button>
-                    ))}
+
+                      <div className="flex items-center gap-1 px-1">
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => {
+                              setPage(num);
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className={`w-9 h-9 rounded-full text-xs sm:text-sm font-semibold tabular-nums transition-all cursor-pointer ${
+                              num === currentPage
+                                ? 'bg-[#154E33] text-white shadow-[0_4px_12px_rgba(21,78,51,0.3)]'
+                                : 'text-[#475467] hover:bg-[#FAF6F2] hover:text-[#051320]'
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={currentPage >= totalPages}
+                        onClick={() => {
+                          setPage((p) => Math.min(totalPages, p + 1));
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+                          currentPage >= totalPages
+                            ? 'text-[#98A2B3] cursor-not-allowed'
+                            : 'text-[#051320] hover:bg-[#FAF6F2] cursor-pointer'
+                        }`}
+                      >
+                        <span>Next</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </nav>
                   </div>
                 )}
               </>
