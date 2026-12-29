@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useSearchParams, Link, Navigate } from 'react-router-dom';
-import { Check, ChevronDown, Heart, Info, List, Map as MapIcon, MapPin, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronDown, Heart, Home, ImageOff, Info, List, Map as MapIcon, MapPin, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BENGALURU_LOCALITIES,
@@ -152,7 +152,7 @@ export function ListingsPage({
       }
       if (item.rent < minBudget || item.rent > maxBudget) return false;
       if (!includeNoPhotos && item.photosCount === 0) return false;
-      if (brokerOnly) return false;
+      if (brokerOnly && !item.isBrokerListing) return false;
 
       if (lookingFor.length > 0) {
         const roomStr = `${item.propertyType} ${item.roomInfo}`.toLowerCase();
@@ -604,7 +604,10 @@ export function ListingsPage({
         </div>
 
         <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-[#E6DDD3] cursor-pointer">
-          <span className="text-xs text-[#344054]">Include listings without photos</span>
+          <span className="inline-flex items-center gap-2 text-xs text-[#344054]">
+            <ImageOff className="w-4 h-4 text-[#475467] shrink-0" />
+            <span>Include listings without photos</span>
+          </span>
           <input
             type="checkbox"
             checked={includeNoPhotos}
@@ -617,7 +620,10 @@ export function ListingsPage({
         </label>
 
         <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-[#E6DDD3] cursor-pointer">
-          <span className="text-xs text-[#344054]">Show Broker Listings Only</span>
+          <span className="inline-flex items-center gap-2 text-xs text-[#344054]">
+            <Home className="w-4 h-4 text-[#475467] shrink-0" />
+            <span>Show Broker Listings Only</span>
+          </span>
           <input
             type="checkbox"
             checked={brokerOnly}

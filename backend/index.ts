@@ -107,7 +107,7 @@ app.get('/api/listings', async (_req, res) => {
         address: String(r.address || ''),
         rent: Number(r.rent || 0),
         deposit: Number(r.deposit || 0),
-        photosCount: fallback?.photosCount ?? 6,
+        photosCount: imageUrl.includes('no-photos-placeholder') ? 0 : (fallback?.photosCount ?? 6),
         image: imageUrl,
         gallery: fallback?.gallery ?? [imageUrl],
         roomInfo: fallback?.roomInfo ?? `${String(r.bhk || '2 BHK')} · ${String(r.furnishing || 'Fully Furnished')}`,
@@ -122,6 +122,7 @@ app.get('/api/listings', async (_req, res) => {
         commuteHubs: fallback?.commuteHubs ?? [{ name: 'City Center', distanceKm: 4.5, mins: 15 }],
         description: String(r.description || ''),
         amenities: fallback?.amenities ?? ['Wi-Fi', 'Power Backup', 'Security'],
+        isBrokerListing: fallback?.isBrokerListing ?? false,
       };
     });
 
@@ -242,6 +243,110 @@ app.get('/api/admin/tables', requireAdmin, async (_req, res) => {
   try {
     const tables = await getLiveTablesSchema();
     res.json({ database: DB_CONFIG.database, tables });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+// Live A-to-Z analytics & aggregations from Laragon MySQL
+app.get('/api/admin/analytics', requireAdmin, async (_req, res) => {
+  try {
+    const db = getPool();
+    const safeCount = async (sql: string): Promise<number> => {
+      try {
+        const [rows] = await db.query<RowDataPacket[]>(sql);
+        return Number(rows[0]?.val || 0);
+      } catch {
+        return 0;
+      }
+    };
+
+    const [listingAggRows] = await db.query<RowDataPacket[]>(
+      `SELECT COUNT(*) AS total,
+              SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_cnt,
+              ROUND(AVG(rent)) AS avg_rent,
+              MIN(rent) AS min_rent,
+              MAX(rent) AS max_rent
+       FROM listings`
+    );
+    const lAgg = listingAggRows[0] || {};
+
+    const [cityRows] = await db.query<RowDataPacket[]>(
+      `SELECT city AS name, COUNT(*) AS count, ROUND(AVG(rent)) AS avgRent
+       FROM listings
+       GROUP BY city
+       ORDER BY count DESC, avgRent DESC`
+    );
+
+    const [typeRows] = await db.query<RowDataPacket[]>(
+      `SELECT property_type AS name, COUNT(*) AS count
+       FROM listings
+       GROUP BY property_type
+       ORDER BY count DESC`
+    );
+
+    const [furnishingRows] = await db.query<RowDataPacket[]>(
+      `SELECT furnishing AS name, COUNT(*) AS count
+       FROM listings
+       GROUP BY furnishing
+       ORDER BY count DESC`
+    );
+
+    const [bucketRows] = await db.query<RowDataPacket[]>(
+      `SELECT
+         SUM(CASE WHEN rent < 20000 THEN 1 ELSE 0 END) AS b1,
+         SUM(CASE WHEN rent >= 20000 AND rent < 30000 THEN 1 ELSE 0 END) AS b2,
+         SUM(CASE WHEN rent >= 30000 AND rent < 40000 THEN 1 ELSE 0 END) AS b3,
+         SUM(CASE WHEN rent >= 40000 THEN 1 ELSE 0 END) AS b4
+       FROM listings`
+    );
+    const b = bucketRows[0] || {};
+
+    const summary = {
+      totalListings: Number(lAgg.total || 0),
+      activeListings: Number(lAgg.active_cnt || 0),
+      avgRent: Number(lAgg.avg_rent || 0),
+      minRent: Number(lAgg.min_rent || 0),
+      maxRent: Number(lAgg.max_rent || 0),
+      totalUsersLeads: await safeCount('SELECT COUNT(*) AS val FROM users_leads'),
+      totalProfiles: await safeCount('SELECT COUNT(*) AS val FROM user_profiles'),
+      verifiedProfiles: await safeCount(
+        "SELECT COUNT(*) AS val FROM user_profiles WHERE LOWER(verification_status) = 'verified'"
+      ),
+      totalSaved: await safeCount('SELECT COUNT(*) AS val FROM saved_listings'),
+      totalSubscriptions: await safeCount('SELECT COUNT(*) AS val FROM pro_subscriptions'),
+      totalRevenueInr: await safeCount('SELECT COALESCE(SUM(amount_inr), 0) AS val FROM pro_subscriptions'),
+      totalMessages: await safeCount('SELECT COUNT(*) AS val FROM messages'),
+      unreadMessages: await safeCount('SELECT COUNT(*) AS val FROM messages WHERE is_read = 0'),
+      totalReferrals: await safeCount('SELECT COUNT(*) AS val FROM referrals'),
+      referralRewardsInr: await safeCount('SELECT COALESCE(SUM(reward_inr), 0) AS val FROM referrals'),
+      openReports: await safeCount("SELECT COUNT(*) AS val FROM listing_reports WHERE LOWER(status) = 'open'"),
+      totalReviews: await safeCount('SELECT COUNT(*) AS val FROM reviews'),
+      totalFaqs: await safeCount('SELECT COUNT(*) AS val FROM faqs'),
+    };
+
+    res.json({
+      summary,
+      byCity: cityRows.map((r) => ({
+        name: String(r.name),
+        count: Number(r.count || 0),
+        avgRent: Number(r.avgRent || 0),
+      })),
+      byPropertyType: typeRows.map((r) => ({
+        name: String(r.name),
+        count: Number(r.count || 0),
+      })),
+      byFurnishing: furnishingRows.map((r) => ({
+        name: String(r.name),
+        count: Number(r.count || 0),
+      })),
+      rentBuckets: [
+        { label: '< ₹20k', count: Number(b.b1 || 0) },
+        { label: '₹20k–30k', count: Number(b.b2 || 0) },
+        { label: '₹30k–40k', count: Number(b.b3 || 0) },
+        { label: '₹40k+', count: Number(b.b4 || 0) },
+      ],
+    });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
   }

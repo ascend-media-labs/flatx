@@ -2,9 +2,25 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, ChevronRight, Mail, MapPin, Phone } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useUserAuth } from '../hooks/useUserAuth';
 
 export function Footer() {
   const [isHovered, setIsHovered] = useState(false);
+  const { user } = useUserAuth();
+
+  const quickLinks = [
+    { label: 'Flats & Flatmates', to: '/listings' },
+    { label: 'Saved', to: '/listings?saved=true', authKind: 'saved' as const },
+    { label: 'Flatmates', to: '/rooms-for-rent-bangalore' },
+    { label: 'Blog', to: '/about' },
+    { label: 'Post Property', to: '/post-property', authKind: 'post' as const },
+    ...(user
+      ? [
+          { label: 'Messages', to: '/messages', authKind: 'messages' as const },
+          { label: 'Refer', to: '/refer', authKind: 'refer' as const },
+        ]
+      : []),
+  ];
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -173,16 +189,21 @@ export function Footer() {
                 <span>Quick Links</span>
               </h3>
               <ul className="space-y-1.5 text-[13.5px]">
-                {[
-                  { label: 'Flats & Flatmates', to: '/listings' },
-                  { label: 'Saved', to: '/listings?saved=true' },
-                  { label: 'Flatmates', to: '/rooms-for-rent-bangalore' },
-                  { label: 'Blog', to: '/about' },
-                  { label: 'Post Property', to: '/post-property' },
-                ].map((item) => (
+                {quickLinks.map((item) => (
                   <li key={item.label}>
                     <Link
                       to={item.to}
+                      onClick={(e) => {
+                        if (!user && item.authKind) {
+                          e.preventDefault();
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                          window.dispatchEvent(
+                            new CustomEvent('flatx-auth-notice', {
+                              detail: { kind: item.authKind },
+                            })
+                          );
+                        }
+                      }}
                       className="group inline-flex items-center gap-1.5 px-2.5 py-1 -ml-2.5 rounded-full font-medium text-[#344054] bg-white/70 border border-[#E6DDD3]/70 hover:bg-[#154E33] hover:text-white hover:border-[#154E33] shadow-[0_1px_2px_rgba(5,19,32,0.03)] hover:shadow-[0_6px_16px_rgba(21,78,51,0.2)] transition-all duration-200 whitespace-nowrap"
                     >
                       <span>{item.label}</span>

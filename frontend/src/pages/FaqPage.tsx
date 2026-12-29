@@ -24,7 +24,7 @@ export function FaqPage() {
   return (
     <PageTransition className="bg-[#F7EEE5]/55 pb-24 min-h-screen">
       <section className="bg-white border-b border-[#E6DDD3]">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8 py-16 lg:py-20 text-center">
+        <div className="max-w-4xl mx-auto px-5 sm:px-8 py-16 lg:py-20 text-left">
           <p className="text-sm font-medium text-[#046A28] mb-3">Support</p>
           <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#051320]">
             Frequently Asked Questions
@@ -33,7 +33,7 @@ export function FaqPage() {
             Straightforward answers about zero brokerage, flatmate matching, verification, pricing, and broker moderation on FlatX.
           </p>
 
-          <div className="mt-8 relative max-w-md mx-auto">
+          <div className="mt-8 relative max-w-md">
             <Search className="w-4 h-4 text-[#667085] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"

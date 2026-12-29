@@ -18,16 +18,16 @@ export function RecentListingsSection({ onSelectListing }: RecentListingsSection
 
   const visibleListings = useMemo(() => {
     const bengaluru = allListings.filter((item) => item.city === 'Bengaluru');
-    if (activeTab === 'All') return bengaluru.slice(0, 6);
-    return bengaluru.filter((item) => item.propertyType === activeTab).slice(0, 6);
+    if (activeTab === 'All') return bengaluru.slice(0, 3);
+    return bengaluru.filter((item) => item.propertyType === activeTab).slice(0, 3);
   }, [activeTab, allListings]);
 
   return (
     <section className="py-6 lg:py-8 bg-white border-b border-[#E6DDD3]">
-      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10">
-        <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
-          <div className="min-w-0">
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#051320] lg:whitespace-nowrap">
+      <div className="w-full px-3 sm:px-5 lg:px-8">
+        <ScrollReveal className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#051320]">
               Most recent{' '}
               <span className="relative inline-block text-[#046A28]">
                 listings
@@ -37,14 +37,14 @@ export function RecentListingsSection({ onSelectListing }: RecentListingsSection
                 />
               </span>
             </h2>
-            <p className="mt-2.5 text-sm sm:text-base text-[#475467] xl:whitespace-nowrap">
+            <p className="mt-2 text-sm sm:text-base text-[#475467] max-w-3xl">
               Explore sample owner and flatmate listings illustrating the FlatX layout. Live availability and verified contact details connect via backend services.
             </p>
           </div>
 
           <Link
             to="/listings"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-[#046A28] hover:bg-[#068232] transition-colors whitespace-nowrap shrink-0 group"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-[#046A28] hover:bg-[#068232] transition-colors whitespace-nowrap shrink-0 self-start md:self-center group"
           >
             <span>View All Listings</span>
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />

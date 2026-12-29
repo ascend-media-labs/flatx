@@ -10,28 +10,38 @@ import {
 } from 'lucide-react';
 import { GENERATED_IMAGES } from '../data/listings';
 
-/** Stage 2: 3D Isometric Map-Based Searching */
+/** Stage 2: Realistic 3D Isometric Map-Based Searching */
 export function Map3DStage() {
   const pins = [
-    { name: 'Indiranagar', rent: '₹26.5k', x: '24%', y: '27%', delay: 0.12, floatDelay: 0 },
-    { name: 'Koramangala', rent: '₹24k', x: '42%', y: '63%', delay: 0.24, floatDelay: 0.6 },
-    { name: 'HSR Layout', rent: '₹21k', x: '74%', y: '46%', delay: 0.36, floatDelay: 1.2 },
-    { name: 'Ecospace Hub', rent: '12 min', x: '70%', y: '19%', delay: 0.46, floatDelay: 0.3, isWork: true },
+    { name: 'Indiranagar', rent: '₹26.5k', x: '24%', y: '28%', delay: 0.12, floatDelay: 0 },
+    { name: 'Koramangala', rent: '₹24k', x: '43%', y: '63%', delay: 0.24, floatDelay: 0.6 },
+    { name: 'HSR Layout', rent: '₹21k', x: '75%', y: '47%', delay: 0.36, floatDelay: 1.2 },
+    { name: 'Ecospace Hub', rent: '12 min', x: '71%', y: '19%', delay: 0.46, floatDelay: 0.3, isWork: true },
+  ];
+
+  // Real Bengaluru z=13 tiles covering Indiranagar, Koramangala, HSR Layout & Bellandur/Ecospace
+  const tileGrid = [
+    { x: 5862, y: 3797 },
+    { x: 5863, y: 3797 },
+    { x: 5864, y: 3797 },
+    { x: 5862, y: 3798 },
+    { x: 5863, y: 3798 },
+    { x: 5864, y: 3798 },
   ];
 
   return (
     <div
-      className="relative w-full h-full rounded-2xl overflow-hidden border border-[#E6DDD3] bg-[#F5EFE7] shadow-[0_14px_36px_rgba(5,19,32,0.08)] aspect-[4/3] sm:aspect-[16/10]"
-      style={{ perspective: '900px' }}
+      className="relative w-full h-full rounded-2xl overflow-hidden border border-[#E6DDD3] bg-[#E8E4DC] shadow-[0_18px_44px_rgba(5,19,32,0.12)] aspect-[4/3] sm:aspect-[16/10]"
+      style={{ perspective: '950px' }}
     >
-      {/* 3D Tilted Architectural Street Grid Plane with Continuous 3D Isometric Motion */}
+      {/* 3D Tilted Real Bengaluru Map Plane with Continuous 3D Isometric Motion */}
       <motion.div
-        initial={{ rotateX: 28, rotateY: -5, rotateZ: -5, scale: 1.08, opacity: 0.75 }}
+        initial={{ rotateX: 28, rotateY: -5, rotateZ: -5, scale: 1.18, opacity: 0.75 }}
         animate={{
-          rotateX: [24, 15, 24],
+          rotateX: [25, 16, 25],
           rotateY: [-5, 5, -5],
           rotateZ: [-4, -1, -4],
-          scale: [1.04, 1.07, 1.04],
+          scale: [1.14, 1.19, 1.14],
           opacity: 1,
         }}
         transition={{
@@ -42,35 +52,45 @@ export function Map3DStage() {
           opacity: { duration: 0.6 },
         }}
         style={{ transformStyle: 'preserve-3d' }}
-        className="absolute inset-0 bg-[#EFE6DA]"
+        className="absolute inset-0 bg-[#E8E4DC]"
       >
-        {/* Subtle City Roads, 3D Building Blocks & Park Blocks */}
-        <svg viewBox="0 0 600 380" fill="none" className="w-full h-full">
-          {/* Parks */}
-          <rect x="40" y="36" width="120" height="82" rx="16" fill="#DCEBDC" />
-          <rect x="370" y="205" width="150" height="100" rx="18" fill="#DCEBDC" />
-          {/* Isometric Building Footprints for 3D Depth */}
-          <rect x="220" y="45" width="52" height="36" rx="8" fill="#E3D7C8" />
-          <rect x="290" y="190" width="58" height="40" rx="8" fill="#E3D7C8" />
-          <rect x="85" y="210" width="64" height="44" rx="8" fill="#E3D7C8" />
-          {/* Main Roads */}
-          <path d="M0 150 Q 240 120 600 185" stroke="#FFFFFF" strokeWidth="14" />
-          <path d="M180 0 Q 210 190 165 380" stroke="#FFFFFF" strokeWidth="12" />
-          <path d="M410 0 Q 380 180 445 380" stroke="#FFFFFF" strokeWidth="10" />
-          {/* Commute Route Dashed Line */}
+        {/* Real Cartographic Street Map Grid (3x2 Bengaluru Tiles) */}
+        <div className="grid grid-cols-3 grid-rows-2 w-full h-full pointer-events-none select-none saturate-[0.92] contrast-[1.03]">
+          {tileGrid.map((t) => (
+            <img
+              key={`${t.x}-${t.y}`}
+              src={`https://mt1.google.com/vt/lyrs=m&x=${t.x}&y=${t.y}&z=13`}
+              alt=""
+              loading="eager"
+              draggable={false}
+              className="w-full h-full object-cover block"
+            />
+          ))}
+        </div>
+
+        {/* Subtle Premium Warm Depth Vignette */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-[#051320]/10 via-transparent to-[#FAF6F2]/15 pointer-events-none" />
+
+        {/* Glowing Commute Route Arc & Radar Pulse Overlay */}
+        <svg viewBox="0 0 600 380" fill="none" className="absolute inset-0 w-full h-full pointer-events-none">
+          <circle cx="426" cy="74" r="28" fill="#154E33" opacity="0.14" />
+          <circle cx="426" cy="74" r="28" stroke="#154E33" strokeWidth="2" strokeDasharray="4 4" opacity="0.6" />
           <motion.path
-            d="M145 105 Q 290 135 415 76"
+            d="M148 110 Q 290 140 426 74"
             stroke="#154E33"
-            strokeWidth="3.5"
-            strokeDasharray="6 6"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            strokeDasharray="7 7"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 1.1, delay: 0.25 }}
+            transition={{ duration: 1.1, delay: 0.2 }}
           />
+          <circle cx="148" cy="110" r="6" fill="#154E33" stroke="#FFFFFF" strokeWidth="2.5" />
+          <circle cx="426" cy="74" r="6" fill="#051320" stroke="#FFFFFF" strokeWidth="2.5" />
         </svg>
       </motion.div>
 
-      {/* Floating 3D Locality Pins */}
+      {/* Floating 3D Locality Pins with Anchor Stems */}
       {pins.map((pin) => (
         <motion.div
           key={pin.name}
@@ -83,7 +103,7 @@ export function Map3DStage() {
             delay: pin.delay,
           }}
           style={{ left: pin.x, top: pin.y }}
-          className="absolute -translate-x-1/2 -translate-y-1/2 z-10"
+          className="absolute -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center"
         >
           <motion.div
             animate={{ y: [0, -5, 0] }}
@@ -93,19 +113,33 @@ export function Map3DStage() {
               ease: 'easeInOut',
               delay: pin.floatDelay,
             }}
-            className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap shadow-[0_10px_24px_rgba(5,19,32,0.2)] border ${
-              pin.isWork
-                ? 'bg-[#051320] text-white border-white/20'
-                : 'bg-[#154E33] text-white border-emerald-300/40'
-            }`}
+            className="flex flex-col items-center"
           >
-            {pin.isWork ? (
-              <Navigation className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-300 shrink-0" />
-            ) : (
-              <MapPin className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-300 shrink-0" />
-            )}
-            <span>{pin.name}</span>
-            <span className="text-white/75 font-medium">· {pin.rent}</span>
+            <div
+              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap shadow-[0_12px_26px_rgba(5,19,32,0.24)] border ${
+                pin.isWork
+                  ? 'bg-[#051320] text-white border-white/25'
+                  : 'bg-[#154E33] text-white border-emerald-300/45'
+              }`}
+            >
+              {pin.isWork ? (
+                <Navigation className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-300 shrink-0" />
+              ) : (
+                <MapPin className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-300 shrink-0" />
+              )}
+              <span>{pin.name}</span>
+              <span className="text-white/80 font-medium">· {pin.rent}</span>
+            </div>
+            <span
+              className={`w-0.5 h-2.5 ${pin.isWork ? 'bg-[#051320]' : 'bg-[#154E33]'}`}
+              aria-hidden="true"
+            />
+            <span
+              className={`w-2 h-2 rounded-full border border-white shadow-xs ${
+                pin.isWork ? 'bg-[#051320]' : 'bg-[#154E33]'
+              }`}
+              aria-hidden="true"
+            />
           </motion.div>
         </motion.div>
       ))}

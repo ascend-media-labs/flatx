@@ -27,6 +27,7 @@ export interface Listing {
   commuteHubs: { name: string; distanceKm: number; mins: number }[];
   description: string;
   amenities: string[];
+  isBrokerListing?: boolean;
 }
 
 export const GENERATED_IMAGES = {
@@ -382,6 +383,65 @@ export const DEMO_LISTINGS: Listing[] = [
     description:
       'Preview sample representing upcoming Gurugram expansion inventory. Bright balcony apartment connected to Rapid Metro and CyberHub.',
     amenities: ['AC in all rooms', 'Power backup', 'Security', 'Parking'],
+    isBrokerListing: true,
+  },
+  {
+    id: 'fx-blr-nophoto-1',
+    title: 'Flat in Bellandur',
+    locality: 'Bellandur',
+    city: 'Bengaluru',
+    address: 'Outer Ring Road, Bellandur, Bengaluru',
+    rent: 26000,
+    deposit: 60000,
+    photosCount: 0,
+    image: '/no-photos-placeholder.jpg',
+    gallery: ['/no-photos-placeholder.jpg'],
+    roomInfo: 'Entire 2BHK · Direct owner',
+    bhk: '2 BHK',
+    furnishing: 'Semi-Furnished',
+    propertyType: 'Entire Flat',
+    postedBy: 'Property Owner',
+    postedAgo: 'Posted 4 hours ago',
+    availabilityNote: 'Available immediately',
+    flatmatePreference: 'Any',
+    lifestyleTags: ['Near Ecospace', '24x7 Security', 'Covered Parking'],
+    commuteHubs: [
+      { name: 'Ecospace', distanceKm: 1.5, mins: 6 },
+      { name: 'Bellandur Gate', distanceKm: 0.9, mins: 4 },
+    ],
+    description:
+      'Spacious 2BHK flat in Bellandur near Ecospace. Lister prefers sharing photos directly on WhatsApp or FlatX chat.',
+    amenities: ['Parking', 'Power backup', 'Security', 'Lift'],
+    isBrokerListing: false,
+  },
+  {
+    id: 'fx-blr-nophoto-2',
+    title: 'Flat in Bengaluru',
+    locality: 'BTM Layout',
+    city: 'Bengaluru',
+    address: '2nd Stage, BTM Layout, Bengaluru',
+    rent: 22500,
+    deposit: 50000,
+    photosCount: 0,
+    image: '/no-photos-placeholder.jpg',
+    gallery: ['/no-photos-placeholder.jpg'],
+    roomInfo: '1 Room · Shared 2BHK',
+    bhk: '2 BHK',
+    furnishing: 'Fully Furnished',
+    propertyType: 'Entire Flat',
+    postedBy: 'Property Owner',
+    postedAgo: 'Posted 6 hours ago',
+    availabilityNote: 'Available from next week',
+    flatmatePreference: 'Working Professional',
+    lifestyleTags: ['Metro nearby', 'WiFi', 'Balcony'],
+    commuteHubs: [
+      { name: 'Silk Board', distanceKm: 1.8, mins: 7 },
+      { name: 'Koramangala', distanceKm: 3.1, mins: 12 },
+    ],
+    description:
+      'Well-maintained 2BHK in BTM Layout 2nd Stage. Lister prefers sharing photos directly upon inquiry.',
+    amenities: ['WiFi', 'AC', 'Parking', 'Security'],
+    isBrokerListing: true,
   },
 ];
 

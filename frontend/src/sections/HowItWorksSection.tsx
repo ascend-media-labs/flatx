@@ -315,7 +315,7 @@ export function HowItWorksSection() {
       />
 
       <div className="relative w-full px-4 sm:px-6 lg:px-8 xl:px-10">
-        <ScrollReveal className="text-center max-w-none mx-auto mb-7 lg:mb-9">
+        <ScrollReveal className="text-left max-w-none mb-7 lg:mb-9">
           <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#051320] lg:whitespace-nowrap">
             How it{' '}
             <span className="relative inline-block text-[#046A28]">

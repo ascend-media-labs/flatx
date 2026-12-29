@@ -46,7 +46,10 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [heroVideoActive, setHeroVideoActive] = useState(false);
-  const [authNotice, setAuthNotice] = useState<{ open: boolean; kind: 'saved' | 'post' }>({
+  const [authNotice, setAuthNotice] = useState<{
+    open: boolean;
+    kind: 'saved' | 'post' | 'messages' | 'refer';
+  }>({
     open: false,
     kind: 'saved',
   });
@@ -57,7 +60,7 @@ export function Navbar() {
   const { user, logoutUser } = useUserAuth();
   const navLinks = user ? [...BASE_NAV_LINKS, ...AUTH_NAV_LINKS] : BASE_NAV_LINKS;
 
-  const triggerAuthNoticeAndLogin = (kind: 'saved' | 'post') => {
+  const triggerAuthNoticeAndLogin = (kind: 'saved' | 'post' | 'messages' | 'refer') => {
     setAuthNotice({ open: true, kind });
     if (authNoticeTimerRef.current) {
       window.clearTimeout(authNoticeTimerRef.current);
@@ -70,7 +73,13 @@ export function Navbar() {
   };
 
   useEffect(() => {
+    const handleAuthNotice = (e: Event) => {
+      const detail = (e as CustomEvent<{ kind?: 'saved' | 'post' | 'messages' | 'refer' }>).detail;
+      triggerAuthNoticeAndLogin(detail?.kind || 'saved');
+    };
+    window.addEventListener('flatx-auth-notice', handleAuthNotice);
     return () => {
+      window.removeEventListener('flatx-auth-notice', handleAuthNotice);
       if (authNoticeTimerRef.current) {
         window.clearTimeout(authNoticeTimerRef.current);
       }
@@ -378,6 +387,10 @@ export function Navbar() {
             <span className="text-[12.5px] sm:text-[13px] font-medium text-[#051320]">
               {authNotice.kind === 'post'
                 ? 'Please login to post your property'
+                : authNotice.kind === 'messages'
+                ? 'Please login to view your messages'
+                : authNotice.kind === 'refer'
+                ? 'Please login to refer & earn rewards'
                 : 'Please login to view your saved flats & apartments'}
             </span>
             <Link

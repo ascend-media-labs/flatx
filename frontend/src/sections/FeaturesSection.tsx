@@ -110,7 +110,7 @@ export function FeaturesSection() {
   return (
     <section className="py-8 lg:py-10 bg-white border-b border-[#E6DDD3]">
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10">
-        <ScrollReveal className="text-center max-w-none mx-auto mb-7 lg:mb-8">
+        <ScrollReveal className="text-left max-w-none mb-7 lg:mb-8">
           <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#051320] lg:whitespace-nowrap">
             Features{' '}
             <span className="text-[#046A28]">

@@ -1,25 +1,44 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowUpDown,
+  Building2,
   CheckCircle2,
+  CreditCard,
+  Crown,
   Database,
   Edit3,
   ExternalLink,
   Eye,
   EyeOff,
   Filter,
+  Gift,
+  Heart,
+  HelpCircle,
   KeyRound,
   Layers,
+  LayoutDashboard,
   LogOut,
+  LucideIcon,
+  MessageSquare,
   Plus,
   RefreshCw,
   Search,
+  ShieldCheck,
+  Star,
   Table2,
   Trash2,
+  UserCheck,
+  Users,
   X,
 } from 'lucide-react';
+
+import {
+  AdminAnalyticsData,
+  AdminAnalyticsView,
+} from '../components/AdminAnalyticsView';
 
 interface ColumnInfo {
   name: string;
@@ -47,12 +66,36 @@ interface AdminUser {
 const TOKEN_STORAGE_KEY = 'flatx_admin_token';
 const COLUMN_TYPES = ['VARCHAR', 'TEXT', 'INT', 'BIGINT', 'DECIMAL', 'BOOLEAN', 'DATE', 'DATETIME', 'JSON'];
 
+const TABLE_META: Record<string, { label: string; group: string; icon: LucideIcon }> = {
+  listings: { label: 'Properties & Flats', group: 'Inventory', icon: Building2 },
+  users_leads: { label: 'Users & Leads', group: 'Users', icon: Users },
+  user_profiles: { label: 'Profiles & KYC', group: 'Users', icon: UserCheck },
+  saved_listings: { label: 'Saved Flats', group: 'Engagement', icon: Heart },
+  pro_plans: { label: 'Pro Plans', group: 'Revenue', icon: Crown },
+  pro_subscriptions: { label: 'Pro Subscriptions', group: 'Revenue', icon: CreditCard },
+  messages: { label: 'User Messages', group: 'Engagement', icon: MessageSquare },
+  referrals: { label: 'Referrals & Rewards', group: 'Growth', icon: Gift },
+  listing_reports: { label: 'Listing Reports', group: 'Moderation', icon: AlertTriangle },
+  reviews: { label: 'User Reviews', group: 'Content', icon: Star },
+  faqs: { label: 'FAQs', group: 'Content', icon: HelpCircle },
+  admin_users: { label: 'Admin Accounts', group: 'System', icon: ShieldCheck },
+};
+
 function formatCellValue(colName: string, raw: unknown): React.ReactNode {
   if (raw === null || raw === undefined || raw === '') {
     return <span className="text-[#98A2B3]">—</span>;
   }
-  if (colName === 'is_active') {
+  if (
+    colName === 'is_active' ||
+    colName === 'is_featured' ||
+    colName === 'is_highlighted' ||
+    colName === 'is_read'
+  ) {
     const active = Number(raw) === 1 || raw === true;
+    const trueLabel =
+      colName === 'is_read' ? 'Read' : colName === 'is_featured' ? 'Featured' : colName === 'is_highlighted' ? 'Popular' : 'Active';
+    const falseLabel =
+      colName === 'is_read' ? 'Unread' : colName === 'is_featured' ? 'Standard' : colName === 'is_highlighted' ? 'Standard' : 'Inactive';
     return (
       <span
         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -60,11 +103,36 @@ function formatCellValue(colName: string, raw: unknown): React.ReactNode {
         }`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#22C55E]' : 'bg-[#98A2B3]'}`} />
-        {active ? 'Active' : 'Inactive'}
+        {active ? trueLabel : falseLabel}
       </span>
     );
   }
-  if ((colName === 'rent' || colName === 'deposit') && !Number.isNaN(Number(raw))) {
+  if (colName === 'status' || colName === 'verification_status' || colName === 'payment_status') {
+    const val = String(raw);
+    const positive = ['active', 'verified', 'credited', 'delivered', 'resolved'].includes(val.toLowerCase());
+    const danger = ['open', 'not verified', 'rejected', 'cancelled'].includes(val.toLowerCase());
+    return (
+      <span
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+          positive
+            ? 'bg-[#ECFDF3] text-[#046A28]'
+            : danger
+            ? 'bg-[#FEF2F2] text-[#B91C1C]'
+            : 'bg-[#FAF6F2] text-[#92400E]'
+        }`}
+      >
+        {val}
+      </span>
+    );
+  }
+  if (
+    (colName === 'rent' ||
+      colName === 'deposit' ||
+      colName === 'price_inr' ||
+      colName === 'amount_inr' ||
+      colName === 'reward_inr') &&
+    !Number.isNaN(Number(raw))
+  ) {
     return <span className="font-semibold tabular-nums">₹{Number(raw).toLocaleString('en-IN')}</span>;
   }
   if ((colName === 'created_at' || colName === 'updated_at') && typeof raw === 'string') {
@@ -88,6 +156,9 @@ export function AdminPage() {
   const [loginLoading, setLoginLoading] = useState(false);
 
   // Schema & records state
+  const [activeView, setActiveView] = useState<'dashboard' | 'table'>('dashboard');
+  const [analytics, setAnalytics] = useState<AdminAnalyticsData | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [dbName, setDbName] = useState('flatx_db');
   const [tables, setTables] = useState<TableInfo[]>([]);
   const [selectedTable, setSelectedTable] = useState<string>('listings');
@@ -215,17 +286,52 @@ export function AdminPage() {
       });
   }, [token, authHeaders, handleLogout]);
 
+  const fetchAnalytics = useCallback(async () => {
+    if (!token) return;
+    setAnalyticsLoading(true);
+    try {
+      const res = await fetch('/api/admin/analytics', { headers: authHeaders() });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok) setAnalytics(data);
+    } catch {
+      // ignore transient error
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, [token, authHeaders, handleLogout]);
+
   useEffect(() => {
     if (adminUser) {
       fetchTables();
+      fetchAnalytics();
     }
-  }, [adminUser, fetchTables]);
+  }, [adminUser, fetchTables, fetchAnalytics]);
 
   useEffect(() => {
     if (adminUser && selectedTable) {
       fetchRecords();
     }
   }, [adminUser, selectedTable, fetchRecords]);
+
+  const parseJsonSafe = async (res: Response) => {
+    const text = await res.text();
+    if (!text.trim()) {
+      throw new Error(
+        res.ok
+          ? 'Empty response from server.'
+          : 'Backend API is not responding. Make sure Laragon MySQL and `npm run server` are running.'
+      );
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error('Invalid JSON response from server.');
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,7 +343,7 @@ export function AdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok) throw new Error(data.error || 'Login failed');
       localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
       setToken(data.token);
@@ -469,9 +575,9 @@ export function AdminPage() {
   // ==================== FULL-SCREEN PREMIUM ADMIN DASHBOARD ====================
   return (
     <div className="min-h-screen bg-[#FAF6F2] text-[#051320] flex flex-col lg:flex-row">
-      {/* Left Sidebar: Forest-Green SaaS Navigation */}
-      <aside className="w-full lg:w-68 shrink-0 bg-[#0D2E1E] text-white flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#184830]">
-        <div className="p-5 space-y-6">
+      {/* Left Sidebar: Sticky Full-Height Forest-Green SaaS Navigation */}
+      <aside className="w-full lg:w-68 shrink-0 lg:sticky lg:top-0 lg:h-screen bg-[#0D2E1E] text-white flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-[#184830]">
+        <div className="p-5 flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
           {/* Brand Header */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -498,9 +604,26 @@ export function AdminPage() {
             <span>Create New Table</span>
           </button>
 
-          {/* Tables List */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
+          {/* Primary Navigation: Admin Dashboard */}
+          <button
+            type="button"
+            onClick={() => {
+              setActiveView('dashboard');
+              fetchAnalytics();
+            }}
+            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              activeView === 'dashboard'
+                ? 'bg-white text-[#051320] shadow-sm'
+                : 'bg-white/10 text-emerald-50 hover:bg-white/15'
+            }`}
+          >
+            <LayoutDashboard className={`w-4 h-4 shrink-0 ${activeView === 'dashboard' ? 'text-[#154E33]' : 'text-emerald-300'}`} />
+            <span>Admin Dashboard</span>
+          </button>
+
+          {/* Tables List — Fills full remaining sidebar height */}
+          <div className="flex-1 min-h-0 flex flex-col space-y-2">
+            <div className="flex items-center justify-between px-1 shrink-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/70">
                 MySQL Tables ({tables.length})
               </span>
@@ -514,14 +637,19 @@ export function AdminPage() {
               </button>
             </div>
 
-            <nav className="space-y-1 max-h-[48vh] overflow-y-auto flatx-scrollbar pr-1">
+            <nav
+              data-lenis-prevent
+              className="flex-1 min-h-0 space-y-1 overflow-y-auto flatx-scrollbar pr-1"
+            >
               {tables.map((t) => {
-                const active = t.name === selectedTable;
+                const active = activeView === 'table' && t.name === selectedTable;
+                const TableIcon = TABLE_META[t.name]?.icon || Table2;
                 return (
                   <button
                     key={t.name}
                     type="button"
                     onClick={() => {
+                      setActiveView('table');
                       setSelectedTable(t.name);
                       setPage(1);
                       setSearch('');
@@ -535,9 +663,11 @@ export function AdminPage() {
                         : 'text-emerald-50/85 hover:bg-white/10'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-2 truncate">
-                      <Table2 className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#154E33]' : 'text-emerald-300'}`} />
-                      <span className="truncate">{t.name}</span>
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <TableIcon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#154E33]' : 'text-emerald-300'}`} />
+                      <span className="truncate">
+                        {TABLE_META[t.name]?.label || t.name}
+                      </span>
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] tabular-nums shrink-0 ${
@@ -636,6 +766,53 @@ export function AdminPage() {
           </div>
         </div>
 
+        {/* A-to-Z Website Modules Quick Switcher */}
+        <div className="bg-white border border-[#E6DDD3] rounded-2xl p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#051320]">
+              FlatX Website Modules (A–Z)
+            </span>
+            <span className="text-[11px] text-[#667085]">
+              Click any module to view &amp; manage live MySQL records
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {tables.map((t) => {
+              const meta = TABLE_META[t.name];
+              const active = activeView === 'table' && t.name === selectedTable;
+              return (
+                <button
+                  key={`pill-${t.name}`}
+                  type="button"
+                  onClick={() => {
+                    setActiveView('table');
+                    setSelectedTable(t.name);
+                    setPage(1);
+                    setSearch('');
+                    setFilterCol('');
+                    setFilterVal('');
+                    setSortBy('id');
+                  }}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#154E33] text-white border-[#154E33] shadow-xs'
+                      : 'bg-[#FAF6F2] text-[#051320] border-[#E6DDD3] hover:border-[#154E33]'
+                  }`}
+                >
+                  <span>{meta?.label || t.name}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-white text-[#046A28]'
+                    }`}
+                  >
+                    {t.rowCount}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Status Toast */}
         {bannerMsg && (
           <div
@@ -659,7 +836,23 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* Main Table Card */}
+        {activeView === 'dashboard' ? (
+          <AdminAnalyticsView
+            analytics={analytics}
+            loading={analyticsLoading}
+            onRefresh={fetchAnalytics}
+            onSelectTable={(tableName) => {
+              setSelectedTable(tableName);
+              setActiveView('table');
+              setPage(1);
+              setSearch('');
+              setFilterCol('');
+              setFilterVal('');
+              setSortBy('id');
+            }}
+          />
+        ) : (
+        /* Main Table Card */
         <div className="bg-white border border-[#E6DDD3] rounded-2xl shadow-xs p-5 space-y-5">
           {/* Header Row */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E6DDD3]">
@@ -880,6 +1073,7 @@ export function AdminPage() {
             </div>
           )}
         </div>
+        )}
       </main>
 
       {/* ==================== CREATE / EDIT RECORD MODAL ==================== */}

@@ -22,7 +22,7 @@ export function PricingPage() {
   return (
     <PageTransition className="bg-[#F7EEE5]/55 pb-24">
       <section className="bg-white border-b border-[#E6DDD3]">
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-16 lg:py-20 text-center">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-16 lg:py-20 text-left">
           <p className="text-sm font-medium text-[#046A28] mb-3">Pricing</p>
           <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-[#051320]">
             Simple, zero-brokerage plans

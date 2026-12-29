@@ -12,9 +12,16 @@ interface PropertyCardProps {
   onSelect: (listing: Listing) => void;
   index?: number;
   compact?: boolean;
+  mapCard?: boolean;
 }
 
-export function PropertyCard({ listing, onSelect, index = 0, compact = false }: PropertyCardProps) {
+export function PropertyCard({
+  listing,
+  onSelect,
+  index = 0,
+  compact = false,
+  mapCard = false,
+}: PropertyCardProps) {
   const navigate = useNavigate();
   const { user } = useUserAuth();
   const { isSaved, toggleSave } = useSavedListings();
@@ -50,19 +57,25 @@ export function PropertyCard({ listing, onSelect, index = 0, compact = false }: 
       {/* Image Container with Interactive Carousel */}
       <div
         className={`relative w-full overflow-hidden bg-[#F2F4F7] ${
-          compact ? 'h-52 sm:h-56 lg:h-60' : 'aspect-[16/10]'
+          mapCard ? 'h-32 sm:h-36' : compact ? 'h-52 sm:h-56 lg:h-60' : 'aspect-[16/10]'
         }`}
       >
         <SafeImage
-          src={photos[photoIdx] || listing.image}
+          src={
+            listing.photosCount === 0
+              ? '/no-photos-placeholder.jpg'
+              : photos[photoIdx] || listing.image
+          }
           alt={`${listing.title} in ${listing.locality}, ${listing.city}`}
           fallbackTitle={`${listing.locality} · ${listing.bhk}`}
           className="block w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#051320]/60 via-transparent to-[#051320]/20 pointer-events-none" />
+        {listing.photosCount > 0 && (
+          <div className="absolute inset-0 bg-gradient-to-t from-[#051320]/60 via-transparent to-[#051320]/20 pointer-events-none" />
+        )}
 
         {/* Left & Right Carousel Arrows */}
-        {photos.length > 1 && (
+        {listing.photosCount > 0 && photos.length > 1 && (
           <>
             <button
               type="button"
@@ -104,37 +117,39 @@ export function PropertyCard({ listing, onSelect, index = 0, compact = false }: 
         </div>
 
         {/* Bottom-Center Carousel Dots + Photo Count */}
-        <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[11px] font-medium text-white">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#051320]/55 backdrop-blur-md">
-            <Camera className="w-3 h-3" strokeWidth={1.8} />
-            <span className="tabular-nums">{listing.photosCount} photos</span>
-          </span>
+        {listing.photosCount > 0 && (
+          <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2 text-[11px] font-medium text-white">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#051320]/55 backdrop-blur-md">
+              <Camera className="w-3 h-3" strokeWidth={1.8} />
+              <span className="tabular-nums">{listing.photosCount} photos</span>
+            </span>
 
-          {photos.length > 1 && (
-            <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/45 backdrop-blur-xs">
-              {photos.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPhotoIdx(idx);
-                  }}
-                  aria-label={`View photo ${idx + 1}`}
-                  className={`rounded-full transition-all cursor-pointer ${
-                    idx === photoIdx ? 'w-2 h-2 bg-white' : 'w-1.5 h-1.5 bg-white/55 hover:bg-white/80'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
+            {photos.length > 1 && (
+              <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-black/45 backdrop-blur-xs">
+                {photos.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPhotoIdx(idx);
+                    }}
+                    aria-label={`View photo ${idx + 1}`}
+                    className={`rounded-full transition-all cursor-pointer ${
+                      idx === photoIdx ? 'w-2 h-2 bg-white' : 'w-1.5 h-1.5 bg-white/55 hover:bg-white/80'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
 
-          <span className="w-12" />
-        </div>
+            <span className="w-12" />
+          </div>
+        )}
       </div>
 
       {/* Compact Structured Content */}
-      <div className={`flex flex-col flex-1 ${compact ? 'p-3' : 'p-4'}`}>
+      <div className={`flex flex-col flex-1 ${mapCard ? 'p-2.5' : compact ? 'p-3' : 'p-4'}`}>
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#046A28] mb-1">
           <span className="px-2 py-0.5 rounded-md bg-[#FAF1E6] text-[#051320]">
             {listing.bhk}
@@ -169,13 +184,13 @@ export function PropertyCard({ listing, onSelect, index = 0, compact = false }: 
         </div>
 
         {/* Bottom Pricing + Pill CTA Row */}
-        <div className="mt-auto pt-3 border-t border-[#F0EAE2] flex items-center justify-between gap-3">
+        <div className={`mt-auto border-t border-[#F0EAE2] flex items-center justify-between ${mapCard ? 'pt-2 gap-2' : 'pt-3 gap-3'}`}>
           <div className="min-w-0">
-            <div className="font-display text-lg sm:text-xl font-extrabold text-[#051320] tabular-nums leading-none">
+            <div className={`font-display font-extrabold text-[#051320] tabular-nums leading-none whitespace-nowrap ${mapCard ? 'text-base' : 'text-lg sm:text-xl'}`}>
               {formatINR(listing.rent)}
               <span className="text-[11px] font-medium text-[#667085] ml-1">/mo</span>
             </div>
-            <div className="text-[11px] text-[#667085] mt-1 tabular-nums">
+            <div className="text-[11px] text-[#667085] mt-1 tabular-nums whitespace-nowrap">
               Deposit {formatINR(listing.deposit)}
             </div>
           </div>
@@ -186,7 +201,9 @@ export function PropertyCard({ listing, onSelect, index = 0, compact = false }: 
               e.stopPropagation();
               onSelect(listing);
             }}
-            className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#ECFDF1] text-[#046A28] group-hover:bg-[#046A28] group-hover:text-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className={`inline-flex items-center gap-1 rounded-full font-semibold bg-[#ECFDF1] text-[#046A28] group-hover:bg-[#046A28] group-hover:text-white transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              mapCard ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-1.5 text-xs'
+            }`}
           >
             <span>View Details</span>
             <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

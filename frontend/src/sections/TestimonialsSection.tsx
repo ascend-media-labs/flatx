@@ -67,7 +67,7 @@ export function TestimonialsSection() {
       </motion.div>
 
       <div className="relative z-10 w-full px-4 sm:px-6 lg:px-8 xl:px-10">
-        <ScrollReveal className="text-center max-w-none mx-auto mb-4">
+        <ScrollReveal className="text-left max-w-none mb-4">
           <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#051320] lg:whitespace-nowrap">
             What our users <span className="text-[#046A28]">say!</span>
           </h2>
