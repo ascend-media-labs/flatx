@@ -83,27 +83,55 @@ export function ListingsPage({
       .replace('Mg', 'MG');
   }, [slug]);
 
-  const [query, setQuery] = useState(searchParams.get('q') || localityFromSlug || '');
-  const [officeQuery, setOfficeQuery] = useState(searchParams.get('office') || '');
-  const [city, setCity] = useState(presetCity || searchParams.get('city') || 'All');
-  const [propertyType, setPropertyType] = useState(
-    presetCategory || searchParams.get('category') || 'All'
+  const FILTERS_STORAGE_KEY = 'flatx_listings_filters_v1';
+  const savedFilters = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem(FILTERS_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const [query, setQuery] = useState<string>(
+    searchParams.get('q') || localityFromSlug || savedFilters.query || ''
   );
-  const [bhk, setBhk] = useState('All');
-  const [lookingFor, setLookingFor] = useState<string[]>([]);
-  const [postedDate, setPostedDate] = useState('');
-  const [gender, setGender] = useState('Any');
-  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
-  const [moveInDate, setMoveInDate] = useState('');
-  const [includeNoPhotos, setIncludeNoPhotos] = useState(false);
-  const [brokerOnly, setBrokerOnly] = useState(false);
-  const [furnishing, setFurnishing] = useState('All');
-  const [flatmatePref, setFlatmatePref] = useState('All');
-  const [minBudget, setMinBudget] = useState(0);
-  const [maxBudget, setMaxBudget] = useState(150000);
-  const [sortBy, setSortBy] = useState<SortOption>('Relevance');
+  const [officeQuery, setOfficeQuery] = useState<string>(
+    searchParams.get('office') || savedFilters.officeQuery || ''
+  );
+  const [city, setCity] = useState<string>(
+    presetCity || searchParams.get('city') || savedFilters.city || 'All'
+  );
+  const [propertyType, setPropertyType] = useState<string>(
+    presetCategory || searchParams.get('category') || savedFilters.propertyType || 'All'
+  );
+  const [bhk, setBhk] = useState<string>(savedFilters.bhk || 'All');
+  const [lookingFor, setLookingFor] = useState<string[]>(
+    Array.isArray(savedFilters.lookingFor) ? savedFilters.lookingFor : []
+  );
+  const [postedDate, setPostedDate] = useState<string>(savedFilters.postedDate || '');
+  const [gender, setGender] = useState<string>(savedFilters.gender || 'Any');
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>(
+    Array.isArray(savedFilters.selectedAmenities) ? savedFilters.selectedAmenities : []
+  );
+  const [moveInDate, setMoveInDate] = useState<string>(savedFilters.moveInDate || '');
+  const [includeNoPhotos, setIncludeNoPhotos] = useState<boolean>(
+    Boolean(savedFilters.includeNoPhotos)
+  );
+  const [brokerOnly, setBrokerOnly] = useState<boolean>(Boolean(savedFilters.brokerOnly));
+  const [furnishing, setFurnishing] = useState<string>(savedFilters.furnishing || 'All');
+  const [flatmatePref, setFlatmatePref] = useState<string>(savedFilters.flatmatePref || 'All');
+  const [minBudget, setMinBudget] = useState<number>(
+    typeof savedFilters.minBudget === 'number' ? savedFilters.minBudget : 0
+  );
+  const [maxBudget, setMaxBudget] = useState<number>(
+    typeof savedFilters.maxBudget === 'number' ? savedFilters.maxBudget : 150000
+  );
+  const [sortBy, setSortBy] = useState<SortOption>(savedFilters.sortBy || 'Relevance');
   const [sortOpen, setSortOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'nearby' | 'map' | 'area'>('area');
+  const [viewMode, setViewMode] = useState<'nearby' | 'map' | 'area'>(
+    savedFilters.viewMode || 'area'
+  );
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [smartMatchOpen, setSmartMatchOpen] = useState(false);
@@ -146,14 +174,76 @@ export function ListingsPage({
     }
   }, [smartParam, user]);
 
-  // Sync URL preset changes
+  // Sync URL preset changes only when URL explicitly specifies them
   useEffect(() => {
-    setQuery(searchParams.get('q') || localityFromSlug || '');
-    setOfficeQuery(searchParams.get('office') || '');
-    setCity(presetCity || searchParams.get('city') || 'All');
-    setPropertyType(presetCategory || searchParams.get('category') || 'All');
-    setPage(1);
+    const qParam = searchParams.get('q');
+    const offParam = searchParams.get('office');
+    const cityParam = searchParams.get('city');
+    const catParam = searchParams.get('category');
+
+    if (qParam !== null || localityFromSlug) {
+      setQuery(qParam || localityFromSlug || '');
+    }
+    if (offParam !== null) {
+      setOfficeQuery(offParam);
+    }
+    if (presetCity || cityParam !== null) {
+      setCity(presetCity || cityParam || 'All');
+    }
+    if (presetCategory || catParam !== null) {
+      setPropertyType(presetCategory || catParam || 'All');
+    }
   }, [searchParams, localityFromSlug, presetCity, presetCategory]);
+
+  // Persist user's filter & view changes across page navigation
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        FILTERS_STORAGE_KEY,
+        JSON.stringify({
+          query,
+          officeQuery,
+          city,
+          propertyType,
+          bhk,
+          lookingFor,
+          postedDate,
+          gender,
+          selectedAmenities,
+          moveInDate,
+          includeNoPhotos,
+          brokerOnly,
+          furnishing,
+          flatmatePref,
+          minBudget,
+          maxBudget,
+          sortBy,
+          viewMode,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    query,
+    officeQuery,
+    city,
+    propertyType,
+    bhk,
+    lookingFor,
+    postedDate,
+    gender,
+    selectedAmenities,
+    moveInDate,
+    includeNoPhotos,
+    brokerOnly,
+    furnishing,
+    flatmatePref,
+    minBudget,
+    maxBudget,
+    sortBy,
+    viewMode,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -821,6 +911,7 @@ export function ListingsPage({
   }
 
   const resetFilters = () => {
+    sessionStorage.removeItem(FILTERS_STORAGE_KEY);
     setQuery('');
     setOfficeQuery('');
     setCity('All');
