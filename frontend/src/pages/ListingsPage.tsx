@@ -1461,7 +1461,7 @@ export function ListingsPage({
           <aside className="hidden lg:block w-72 shrink-0">
             <div
               data-lenis-prevent
-              className="sticky top-20 max-h-[calc(100vh-5.75rem)] overflow-y-auto overscroll-contain flatx-scrollbar bg-white border border-[#E6DDD3] rounded-2xl p-5"
+              className="sticky top-20 max-h-[calc(100vh-5.75rem)] overflow-y-auto overscroll-auto flatx-scrollbar bg-white border border-[#E6DDD3] rounded-2xl p-5"
             >
               {FilterControls}
             </div>
