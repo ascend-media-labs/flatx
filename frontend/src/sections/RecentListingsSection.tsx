@@ -17,7 +17,9 @@ export function RecentListingsSection({ onSelectListing }: RecentListingsSection
   const allListings = useListings();
 
   const visibleListings = useMemo(() => {
-    const bengaluru = allListings.filter((item) => item.city === 'Bengaluru');
+    const bengaluru = allListings.filter(
+      (item) => item.city === 'Bengaluru' && item.photosCount > 0
+    );
     if (activeTab === 'All') return bengaluru.slice(0, 3);
     return bengaluru.filter((item) => item.propertyType === activeTab).slice(0, 3);
   }, [activeTab, allListings]);

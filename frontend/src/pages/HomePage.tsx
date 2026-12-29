@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { PageTransition } from '../components/MotionPrimitives';
 import { useListingPreview } from '../layouts/MainLayout';
 import { HeroSection } from '../sections/HeroSection';
@@ -10,6 +11,13 @@ import { FinalCtaSection } from '../sections/FinalCtaSection';
 
 export function HomePage() {
   const { openListing } = useListingPreview();
+
+  useEffect(() => {
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+    }
+  }, []);
 
   return (
     <PageTransition>

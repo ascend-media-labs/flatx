@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useSearchParams, Link, Navigate } from 'react-router-dom';
-import { Check, ChevronDown, Heart, Home, ImageOff, Info, List, Map as MapIcon, MapPin, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Heart, Home, ImageOff, Info, List, Map as MapIcon, MapPin, RotateCcw, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BENGALURU_LOCALITIES,
@@ -106,6 +106,22 @@ export function ListingsPage({
   const [viewMode, setViewMode] = useState<'nearby' | 'map' | 'area'>('area');
   const [page, setPage] = useState(1);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [smartMatchOpen, setSmartMatchOpen] = useState(false);
+  const [smartStep, setSmartStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [smartAreasInput, setSmartAreasInput] = useState('');
+  const [smartAreas, setSmartAreas] = useState<string[]>([]);
+  const [smartFlatTypes, setSmartFlatTypes] = useState<{ vacantRoom: boolean; entireFlat: boolean }>({
+    vacantRoom: false,
+    entireFlat: false,
+  });
+  const [smartGender, setSmartGender] = useState<'Any' | 'Male' | 'Female'>('Any');
+  const [smartBhk, setSmartBhk] = useState<string[]>([]);
+  const [smartFurnishing, setSmartFurnishing] = useState<string[]>([]);
+  const [smartBudgetMin, setSmartBudgetMin] = useState(0);
+  const [smartBudgetMax, setSmartBudgetMax] = useState(50000);
+  const [smartMoveInDate, setSmartMoveInDate] = useState('');
+  const [smartOfficeLocation, setSmartOfficeLocation] = useState('');
+  const [smartWhatsappUpdates, setSmartWhatsappUpdates] = useState(true);
 
   const toggleLookingFor = (val: string) => {
     setLookingFor((prev) =>
@@ -120,6 +136,15 @@ export function ListingsPage({
     );
     setPage(1);
   };
+
+  const smartParam = searchParams.get('smart') === 'true';
+
+  useEffect(() => {
+    if (smartParam && user) {
+      setSmartStep(1);
+      setSmartMatchOpen(true);
+    }
+  }, [smartParam, user]);
 
   // Sync URL preset changes
   useEffect(() => {
@@ -264,7 +289,534 @@ export function ListingsPage({
             </Link>
           </div>
         </div>
-      </PageTransition>
+        {/* Smart Matches Onboarding Card (after login) */}
+      <AnimatePresence>
+        {smartMatchOpen && user && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-[72] bg-[#FAF2E8] flex items-center justify-center p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="smart-match-title"
+          >
+            {/* Sweeping Ribbon Curve Background */}
+            <svg
+              className="pointer-events-none fixed inset-0 w-full h-full"
+              viewBox="0 0 1440 800"
+              fill="none"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M-40 520 C 120 340, 260 290, 220 430 C 180 560, 40 440, 120 260 C 210 70, 560 40, 820 220 C 1060 390, 1220 560, 1480 820"
+                stroke="#EBD6BE"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.96 }}
+              transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+              className="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-[0_20px_50px_rgba(5,19,32,0.08)] border border-[#EDE3D6] p-6 sm:p-8 space-y-6"
+            >
+              {/* Top Progress Bar */}
+              <div className="h-1.5 w-full rounded-full bg-[#F3DFC8] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#154E33] transition-all duration-300"
+                  style={{ width: `${(smartStep / 5) * 100}%` }}
+                />
+              </div>
+
+              {/* Back Pill & Step Indicator */}
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (smartStep > 1) setSmartStep((s) => (s - 1) as 1 | 2 | 3 | 4 | 5);
+                    else setSmartMatchOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF2E8] hover:bg-[#F3DFC8] text-xs font-semibold text-[#051320] transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+                <span className="text-[11px] font-semibold text-[#667085] tabular-nums">
+                  Step {smartStep} of 5
+                </span>
+              </div>
+
+              {smartStep === 1 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl sm:text-3xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    Let&apos;s get you started on finding your perfect Flat
+                  </h2>
+
+                  <div className="space-y-2.5">
+                    <label
+                      htmlFor="smart-localities-input"
+                      className="block text-sm font-medium text-[#051320]"
+                    >
+                      Which areas are you looking for a place in?
+                    </label>
+                    <div className="relative">
+                      <MapPin className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        id="smart-localities-input"
+                        type="text"
+                        value={smartAreasInput}
+                        onChange={(e) => setSmartAreasInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && smartAreasInput.trim() && smartAreas.length < 6) {
+                            e.preventDefault();
+                            const val = smartAreasInput.trim();
+                            if (!smartAreas.includes(val)) {
+                              setSmartAreas((prev) => [...prev, val]);
+                            }
+                            setSmartAreasInput('');
+                          }
+                        }}
+                        placeholder="Search and Add Localities"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#22C55E] text-sm text-[#051320] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#154E33]/20"
+                      />
+                    </div>
+
+                    {/* Selected Areas Chips (max 6) */}
+                    {smartAreas.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {smartAreas.map((areaItem) => (
+                          <span
+                            key={areaItem}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#154E33] text-white text-xs font-medium"
+                          >
+                            <span>{areaItem}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSmartAreas((prev) => prev.filter((x) => x !== areaItem))
+                              }
+                              className="hover:opacity-75 cursor-pointer"
+                              aria-label={`Remove ${areaItem}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Quick Locality Suggestions */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {BENGALURU_LOCALITIES.filter((loc) =>
+                        smartAreasInput.trim()
+                          ? loc.toLowerCase().includes(smartAreasInput.trim().toLowerCase())
+                          : true
+                      )
+                        .slice(0, 6)
+                        .map((loc) => {
+                          const selected = smartAreas.includes(loc);
+                          return (
+                            <button
+                              key={loc}
+                              type="button"
+                              onClick={() =>
+                                setSmartAreas((prev) =>
+                                  prev.includes(loc)
+                                    ? prev.filter((x) => x !== loc)
+                                    : prev.length < 6
+                                    ? [...prev, loc]
+                                    : prev
+                                )
+                              }
+                              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                                selected
+                                  ? 'bg-[#ECFDF1] text-[#046A28] border-[#046A28]'
+                                  : 'bg-[#FAF6F2] text-[#475467] border-[#E6DDD3] hover:border-[#154E33]'
+                              }`}
+                            >
+                              {loc}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(2)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 2 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    What are you looking for?
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">Flat Type</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label
+                          className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                            smartFlatTypes.vacantRoom
+                              ? 'bg-[#ECFDF1] border-[#154E33]'
+                              : 'bg-white border-[#E6DDD3]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={smartFlatTypes.vacantRoom}
+                            onChange={(e) =>
+                              setSmartFlatTypes((p) => ({ ...p, vacantRoom: e.target.checked }))
+                            }
+                            className="mt-0.5 accent-[#154E33]"
+                          />
+                          <div>
+                            <div className="text-xs font-semibold text-[#051320]">Vacant Room</div>
+                            <div className="text-[11px] text-[#667085]">Looking for a flatmate</div>
+                          </div>
+                        </label>
+
+                        <label
+                          className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                            smartFlatTypes.entireFlat
+                              ? 'bg-[#ECFDF1] border-[#154E33]'
+                              : 'bg-white border-[#E6DDD3]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={smartFlatTypes.entireFlat}
+                            onChange={(e) =>
+                              setSmartFlatTypes((p) => ({ ...p, entireFlat: e.target.checked }))
+                            }
+                            className="mt-0.5 accent-[#154E33]"
+                          />
+                          <div>
+                            <div className="text-xs font-semibold text-[#051320]">Entire Flat</div>
+                            <div className="text-[11px] text-[#667085]">Rent out the whole flat</div>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">
+                        Gender Preference
+                      </span>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(['Male', 'Female', 'Any'] as const).map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => setSmartGender(g)}
+                            className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                              smartGender === g
+                                ? 'bg-[#154E33] text-white border-[#154E33]'
+                                : 'bg-white text-[#344054] border-[#E6DDD3] hover:border-[#154E33]'
+                            }`}
+                          >
+                            {g === 'Male' ? '👨 Male' : g === 'Female' ? '👩 Female' : 'Any'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(3)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 3 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    BHK &amp; Furnishing Preferences
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">BHK Type</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {['1BHK', '2BHK', '3BHK', '4+BHK'].map((b) => {
+                          const checked = smartBhk.includes(b);
+                          return (
+                            <label
+                              key={b}
+                              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#ECFDF1] text-[#046A28] border-[#154E33]'
+                                  : 'bg-white text-[#344054] border-[#E6DDD3]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setSmartBhk((prev) =>
+                                    e.target.checked ? [...prev, b] : prev.filter((x) => x !== b)
+                                  )
+                                }
+                                className="accent-[#154E33]"
+                              />
+                              <span>{b}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">
+                        Furnishing Preference
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {[
+                          { label: 'Furnished', value: 'Fully Furnished' },
+                          { label: 'Semi-Furnished', value: 'Semi-Furnished' },
+                          { label: 'Unfurnished', value: 'Unfurnished' },
+                        ].map((f) => {
+                          const checked = smartFurnishing.includes(f.value);
+                          return (
+                            <label
+                              key={f.value}
+                              className={`flex items-center gap-2 py-2 px-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#ECFDF1] text-[#046A28] border-[#154E33]'
+                                  : 'bg-white text-[#344054] border-[#E6DDD3]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setSmartFurnishing((prev) =>
+                                    e.target.checked
+                                      ? [...prev, f.value]
+                                      : prev.filter((x) => x !== f.value)
+                                  )
+                                }
+                                className="accent-[#154E33]"
+                              />
+                              <span>{f.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(4)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 4 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    Monthly Budget &amp; Move-in Date
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#667085] mb-1">
+                          Min Rent (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={smartBudgetMax}
+                          value={smartBudgetMin}
+                          onChange={(e) => setSmartBudgetMin(Number(e.target.value) || 0)}
+                          className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] focus:border-[#154E33] focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#667085] mb-1">
+                          Max Rent (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min={smartBudgetMin}
+                          max={150000}
+                          value={smartBudgetMax}
+                          onChange={(e) => setSmartBudgetMax(Number(e.target.value) || 120000)}
+                          className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] focus:border-[#154E33] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="smart-move-in"
+                          className="block text-xs font-semibold text-[#051320]"
+                        >
+                          Move in date
+                        </label>
+                        {smartMoveInDate && (
+                          <button
+                            type="button"
+                            onClick={() => setSmartMoveInDate('')}
+                            className="text-[11px] font-medium text-[#046A28] hover:underline cursor-pointer"
+                          >
+                            Clear date
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        id="smart-move-in"
+                        type="date"
+                        value={smartMoveInDate}
+                        onChange={(e) => setSmartMoveInDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] focus:border-[#154E33] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(5)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 5 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    Office Location &amp; Alerts
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label
+                        htmlFor="smart-office-loc"
+                        className="block text-xs font-semibold text-[#051320] mb-1.5"
+                      >
+                        Workplace / Office Area (Optional)
+                      </label>
+                      <input
+                        id="smart-office-loc"
+                        type="text"
+                        value={smartOfficeLocation}
+                        onChange={(e) => setSmartOfficeLocation(e.target.value)}
+                        placeholder="e.g. Ecospace, Manyata Tech Park, Koramangala"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] placeholder:text-[#94A3B8] focus:border-[#154E33] focus:outline-none"
+                      />
+                    </div>
+
+                    <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF6F2] border border-[#E6DDD3] cursor-pointer">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs">
+                          <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.01c-.24.67-1.4 1.29-1.93 1.37-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.91-1.26-4.81-4.19-4.96-4.38-.14-.2-1.18-1.57-1.18-3s.75-2.12 1.01-2.41c.27-.29.58-.36.77-.36.19 0 .39.01.56.01.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.7.8 1.99.95.29.14.48.22.55.34.07.12.07.69-.17 1.36z" />
+                          </svg>
+                        </span>
+                        <div>
+                          <div className="text-xs font-semibold text-[#051320]">WhatsApp Updates</div>
+                          <div className="text-[11px] text-[#667085]">
+                            Get instant alerts for matching flats
+                          </div>
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={smartWhatsappUpdates}
+                        onChange={(e) => setSmartWhatsappUpdates(e.target.checked)}
+                        className="accent-[#154E33] w-4 h-4"
+                      />
+                    </label>
+
+                    {/* Onboarding Summary */}
+                    <div className="rounded-xl bg-[#FAF6F2]/70 border border-[#E6DDD3] p-3 text-xs text-[#475467] space-y-1">
+                      <div>
+                        <strong className="text-[#051320]">Areas:</strong>{' '}
+                        {smartAreas.length > 0 ? smartAreas.join(', ') : 'All areas'}
+                      </div>
+                      <div>
+                        <strong className="text-[#051320]">Budget:</strong> ₹
+                        {smartBudgetMin.toLocaleString('en-IN')} – ₹
+                        {smartBudgetMax.toLocaleString('en-IN')}
+                      </div>
+                      <div>
+                        <strong className="text-[#051320]">WhatsApp:</strong>{' '}
+                        {smartWhatsappUpdates ? 'Enabled' : 'Disabled'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosenArea = smartAreas[0] || smartAreasInput.trim();
+                      if (chosenArea) setQuery(chosenArea);
+                      if (smartOfficeLocation.trim()) setOfficeQuery(smartOfficeLocation.trim());
+                      const nextLookingFor: string[] = [];
+                      if (smartFlatTypes.vacantRoom) nextLookingFor.push('Room in a Flat');
+                      if (smartFlatTypes.entireFlat) nextLookingFor.push('Entire Flat');
+                      if (nextLookingFor.length > 0) setLookingFor(nextLookingFor);
+                      if (smartGender !== 'Any') setGender(smartGender);
+                      if (smartFurnishing.length === 1) setFurnishing(smartFurnishing[0]);
+                      if (smartBhk.length === 1) {
+                        const normalized = smartBhk[0].replace(/(\d)(\+?)(BHK)/i, '$1$2 $3');
+                        setBhk(normalized);
+                      }
+                      setMinBudget(smartBudgetMin);
+                      setMaxBudget(smartBudgetMax);
+                      if (smartMoveInDate) setMoveInDate(smartMoveInDate);
+                      setPage(1);
+                      setSmartMatchOpen(false);
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Start Finding Properties
+                  </button>
+                </>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </PageTransition>
     );
   }
 
@@ -673,8 +1225,32 @@ export function ListingsPage({
               />
             </div>
 
-            {/* Right Controls: Sort By Dropdown + Nearby / Map / Area only Toggle */}
+            {/* Right Controls: Try Smart Matches (when Area only) + Sort By Dropdown + Nearby / Map / Area only Toggle */}
             <div className="flex flex-col items-start xl:items-end gap-3 shrink-0">
+              {viewMode === 'area' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!user) {
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                      window.dispatchEvent(
+                        new CustomEvent('flatx-auth-notice', {
+                          detail: { kind: 'smart-matches' },
+                        })
+                      );
+                      return;
+                    }
+                    setSmartStep(1);
+                    setSmartMatchOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-2xl bg-[#0B0F14] hover:bg-[#161D26] text-[#F5C563] text-xs sm:text-sm font-semibold shadow-[0_8px_20px_rgba(5,19,32,0.18)] transition-all group cursor-pointer"
+                >
+                  <span>Try Smart Matches</span>
+                  <Sparkles className="w-4 h-4 text-[#F5C563] shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-white transition-transform group-hover:translate-x-0.5 shrink-0" />
+                </button>
+              )}
+
               {/* Sort By Dropdown */}
               <div className="relative flex items-center gap-2.5">
                 <span className="text-xs sm:text-sm font-medium text-[#344054]">Sort By:</span>
@@ -950,6 +1526,533 @@ export function ListingsPage({
               >
                 Show {filtered.length} results
               </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* Smart Matches Onboarding Card (after login) */}
+      <AnimatePresence>
+        {smartMatchOpen && user && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-[72] bg-[#FAF2E8] flex items-center justify-center p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="smart-match-title"
+          >
+            {/* Sweeping Ribbon Curve Background */}
+            <svg
+              className="pointer-events-none fixed inset-0 w-full h-full"
+              viewBox="0 0 1440 800"
+              fill="none"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M-40 520 C 120 340, 260 290, 220 430 C 180 560, 40 440, 120 260 C 210 70, 560 40, 820 220 C 1060 390, 1220 560, 1480 820"
+                stroke="#EBD6BE"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 14, scale: 0.96 }}
+              transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+              className="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-[0_20px_50px_rgba(5,19,32,0.08)] border border-[#EDE3D6] p-6 sm:p-8 space-y-6"
+            >
+              {/* Top Progress Bar */}
+              <div className="h-1.5 w-full rounded-full bg-[#F3DFC8] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#154E33] transition-all duration-300"
+                  style={{ width: `${(smartStep / 5) * 100}%` }}
+                />
+              </div>
+
+              {/* Back Pill & Step Indicator */}
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (smartStep > 1) setSmartStep((s) => (s - 1) as 1 | 2 | 3 | 4 | 5);
+                    else setSmartMatchOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FAF2E8] hover:bg-[#F3DFC8] text-xs font-semibold text-[#051320] transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+                <span className="text-[11px] font-semibold text-[#667085] tabular-nums">
+                  Step {smartStep} of 5
+                </span>
+              </div>
+
+              {smartStep === 1 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl sm:text-3xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    Let&apos;s get you started on finding your perfect Flat
+                  </h2>
+
+                  <div className="space-y-2.5">
+                    <label
+                      htmlFor="smart-localities-input"
+                      className="block text-sm font-medium text-[#051320]"
+                    >
+                      Which areas are you looking for a place in?
+                    </label>
+                    <div className="relative">
+                      <MapPin className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        id="smart-localities-input"
+                        type="text"
+                        value={smartAreasInput}
+                        onChange={(e) => setSmartAreasInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && smartAreasInput.trim() && smartAreas.length < 6) {
+                            e.preventDefault();
+                            const val = smartAreasInput.trim();
+                            if (!smartAreas.includes(val)) {
+                              setSmartAreas((prev) => [...prev, val]);
+                            }
+                            setSmartAreasInput('');
+                          }
+                        }}
+                        placeholder="Search and Add Localities"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#22C55E] text-sm text-[#051320] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#154E33]/20"
+                      />
+                    </div>
+
+                    {/* Selected Areas Chips (max 6) */}
+                    {smartAreas.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {smartAreas.map((areaItem) => (
+                          <span
+                            key={areaItem}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#154E33] text-white text-xs font-medium"
+                          >
+                            <span>{areaItem}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSmartAreas((prev) => prev.filter((x) => x !== areaItem))
+                              }
+                              className="hover:opacity-75 cursor-pointer"
+                              aria-label={`Remove ${areaItem}`}
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Quick Locality Suggestions */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {BENGALURU_LOCALITIES.filter((loc) =>
+                        smartAreasInput.trim()
+                          ? loc.toLowerCase().includes(smartAreasInput.trim().toLowerCase())
+                          : true
+                      )
+                        .slice(0, 6)
+                        .map((loc) => {
+                          const selected = smartAreas.includes(loc);
+                          return (
+                            <button
+                              key={loc}
+                              type="button"
+                              onClick={() =>
+                                setSmartAreas((prev) =>
+                                  prev.includes(loc)
+                                    ? prev.filter((x) => x !== loc)
+                                    : prev.length < 6
+                                    ? [...prev, loc]
+                                    : prev
+                                )
+                              }
+                              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                                selected
+                                  ? 'bg-[#ECFDF1] text-[#046A28] border-[#046A28]'
+                                  : 'bg-[#FAF6F2] text-[#475467] border-[#E6DDD3] hover:border-[#154E33]'
+                              }`}
+                            >
+                              {loc}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(2)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 2 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    What are you looking for?
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">Flat Type</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label
+                          className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                            smartFlatTypes.vacantRoom
+                              ? 'bg-[#ECFDF1] border-[#154E33]'
+                              : 'bg-white border-[#E6DDD3]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={smartFlatTypes.vacantRoom}
+                            onChange={(e) =>
+                              setSmartFlatTypes((p) => ({ ...p, vacantRoom: e.target.checked }))
+                            }
+                            className="mt-0.5 accent-[#154E33]"
+                          />
+                          <div>
+                            <div className="text-xs font-semibold text-[#051320]">Vacant Room</div>
+                            <div className="text-[11px] text-[#667085]">Looking for a flatmate</div>
+                          </div>
+                        </label>
+
+                        <label
+                          className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                            smartFlatTypes.entireFlat
+                              ? 'bg-[#ECFDF1] border-[#154E33]'
+                              : 'bg-white border-[#E6DDD3]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={smartFlatTypes.entireFlat}
+                            onChange={(e) =>
+                              setSmartFlatTypes((p) => ({ ...p, entireFlat: e.target.checked }))
+                            }
+                            className="mt-0.5 accent-[#154E33]"
+                          />
+                          <div>
+                            <div className="text-xs font-semibold text-[#051320]">Entire Flat</div>
+                            <div className="text-[11px] text-[#667085]">Rent out the whole flat</div>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">
+                        Gender Preference
+                      </span>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(['Male', 'Female', 'Any'] as const).map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => setSmartGender(g)}
+                            className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                              smartGender === g
+                                ? 'bg-[#154E33] text-white border-[#154E33]'
+                                : 'bg-white text-[#344054] border-[#E6DDD3] hover:border-[#154E33]'
+                            }`}
+                          >
+                            {g === 'Male' ? '👨 Male' : g === 'Female' ? '👩 Female' : 'Any'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(3)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 3 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    BHK &amp; Furnishing Preferences
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">BHK Type</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {['1BHK', '2BHK', '3BHK', '4+BHK'].map((b) => {
+                          const checked = smartBhk.includes(b);
+                          return (
+                            <label
+                              key={b}
+                              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#ECFDF1] text-[#046A28] border-[#154E33]'
+                                  : 'bg-white text-[#344054] border-[#E6DDD3]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setSmartBhk((prev) =>
+                                    e.target.checked ? [...prev, b] : prev.filter((x) => x !== b)
+                                  )
+                                }
+                                className="accent-[#154E33]"
+                              />
+                              <span>{b}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="block text-xs font-semibold text-[#051320]">
+                        Furnishing Preference
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        {[
+                          { label: 'Furnished', value: 'Fully Furnished' },
+                          { label: 'Semi-Furnished', value: 'Semi-Furnished' },
+                          { label: 'Unfurnished', value: 'Unfurnished' },
+                        ].map((f) => {
+                          const checked = smartFurnishing.includes(f.value);
+                          return (
+                            <label
+                              key={f.value}
+                              className={`flex items-center gap-2 py-2 px-2.5 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#ECFDF1] text-[#046A28] border-[#154E33]'
+                                  : 'bg-white text-[#344054] border-[#E6DDD3]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setSmartFurnishing((prev) =>
+                                    e.target.checked
+                                      ? [...prev, f.value]
+                                      : prev.filter((x) => x !== f.value)
+                                  )
+                                }
+                                className="accent-[#154E33]"
+                              />
+                              <span>{f.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(4)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 4 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    Monthly Budget &amp; Move-in Date
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#667085] mb-1">
+                          Min Rent (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={smartBudgetMax}
+                          value={smartBudgetMin}
+                          onChange={(e) => setSmartBudgetMin(Number(e.target.value) || 0)}
+                          className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] focus:border-[#154E33] focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#667085] mb-1">
+                          Max Rent (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min={smartBudgetMin}
+                          max={150000}
+                          value={smartBudgetMax}
+                          onChange={(e) => setSmartBudgetMax(Number(e.target.value) || 120000)}
+                          className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] focus:border-[#154E33] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="smart-move-in"
+                          className="block text-xs font-semibold text-[#051320]"
+                        >
+                          Move in date
+                        </label>
+                        {smartMoveInDate && (
+                          <button
+                            type="button"
+                            onClick={() => setSmartMoveInDate('')}
+                            className="text-[11px] font-medium text-[#046A28] hover:underline cursor-pointer"
+                          >
+                            Clear date
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        id="smart-move-in"
+                        type="date"
+                        value={smartMoveInDate}
+                        onChange={(e) => setSmartMoveInDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] focus:border-[#154E33] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSmartStep(5)}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </>
+              )}
+
+              {smartStep === 5 && (
+                <>
+                  <h2
+                    id="smart-match-title"
+                    className="font-display text-2xl font-bold text-[#051320] text-center leading-tight"
+                  >
+                    Office Location &amp; Alerts
+                  </h2>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label
+                        htmlFor="smart-office-loc"
+                        className="block text-xs font-semibold text-[#051320] mb-1.5"
+                      >
+                        Workplace / Office Area (Optional)
+                      </label>
+                      <input
+                        id="smart-office-loc"
+                        type="text"
+                        value={smartOfficeLocation}
+                        onChange={(e) => setSmartOfficeLocation(e.target.value)}
+                        placeholder="e.g. Ecospace, Manyata Tech Park, Koramangala"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm text-[#051320] placeholder:text-[#94A3B8] focus:border-[#154E33] focus:outline-none"
+                      />
+                    </div>
+
+                    <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF6F2] border border-[#E6DDD3] cursor-pointer">
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-xs">
+                          <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.01c-.24.67-1.4 1.29-1.93 1.37-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.91-1.26-4.81-4.19-4.96-4.38-.14-.2-1.18-1.57-1.18-3s.75-2.12 1.01-2.41c.27-.29.58-.36.77-.36.19 0 .39.01.56.01.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.7.8 1.99.95.29.14.48.22.55.34.07.12.07.69-.17 1.36z" />
+                          </svg>
+                        </span>
+                        <div>
+                          <div className="text-xs font-semibold text-[#051320]">WhatsApp Updates</div>
+                          <div className="text-[11px] text-[#667085]">
+                            Get instant alerts for matching flats
+                          </div>
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={smartWhatsappUpdates}
+                        onChange={(e) => setSmartWhatsappUpdates(e.target.checked)}
+                        className="accent-[#154E33] w-4 h-4"
+                      />
+                    </label>
+
+                    {/* Onboarding Summary */}
+                    <div className="rounded-xl bg-[#FAF6F2]/70 border border-[#E6DDD3] p-3 text-xs text-[#475467] space-y-1">
+                      <div>
+                        <strong className="text-[#051320]">Areas:</strong>{' '}
+                        {smartAreas.length > 0 ? smartAreas.join(', ') : 'All areas'}
+                      </div>
+                      <div>
+                        <strong className="text-[#051320]">Budget:</strong> ₹
+                        {smartBudgetMin.toLocaleString('en-IN')} – ₹
+                        {smartBudgetMax.toLocaleString('en-IN')}
+                      </div>
+                      <div>
+                        <strong className="text-[#051320]">WhatsApp:</strong>{' '}
+                        {smartWhatsappUpdates ? 'Enabled' : 'Disabled'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosenArea = smartAreas[0] || smartAreasInput.trim();
+                      if (chosenArea) setQuery(chosenArea);
+                      if (smartOfficeLocation.trim()) setOfficeQuery(smartOfficeLocation.trim());
+                      const nextLookingFor: string[] = [];
+                      if (smartFlatTypes.vacantRoom) nextLookingFor.push('Room in a Flat');
+                      if (smartFlatTypes.entireFlat) nextLookingFor.push('Entire Flat');
+                      if (nextLookingFor.length > 0) setLookingFor(nextLookingFor);
+                      if (smartGender !== 'Any') setGender(smartGender);
+                      if (smartFurnishing.length === 1) setFurnishing(smartFurnishing[0]);
+                      if (smartBhk.length === 1) {
+                        const normalized = smartBhk[0].replace(/(\d)(\+?)(BHK)/i, '$1$2 $3');
+                        setBhk(normalized);
+                      }
+                      setMinBudget(smartBudgetMin);
+                      setMaxBudget(smartBudgetMax);
+                      if (smartMoveInDate) setMoveInDate(smartMoveInDate);
+                      setPage(1);
+                      setSmartMatchOpen(false);
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-[#345C48] hover:bg-[#154E33] border-2 border-[#051320] shadow-[2px_3px_0px_#051320] text-sm font-semibold text-white transition-colors cursor-pointer"
+                  >
+                    Start Finding Properties
+                  </button>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}

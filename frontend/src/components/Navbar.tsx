@@ -14,6 +14,7 @@ import {
   Menu,
   MessageSquare,
   PlusCircle,
+  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -48,7 +49,7 @@ export function Navbar() {
   const [heroVideoActive, setHeroVideoActive] = useState(false);
   const [authNotice, setAuthNotice] = useState<{
     open: boolean;
-    kind: 'saved' | 'post' | 'messages' | 'refer';
+    kind: 'saved' | 'post' | 'messages' | 'refer' | 'smart-matches';
   }>({
     open: false,
     kind: 'saved',
@@ -60,7 +61,9 @@ export function Navbar() {
   const { user, logoutUser } = useUserAuth();
   const navLinks = user ? [...BASE_NAV_LINKS, ...AUTH_NAV_LINKS] : BASE_NAV_LINKS;
 
-  const triggerAuthNoticeAndLogin = (kind: 'saved' | 'post' | 'messages' | 'refer') => {
+  const triggerAuthNoticeAndLogin = (
+    kind: 'saved' | 'post' | 'messages' | 'refer' | 'smart-matches'
+  ) => {
     setAuthNotice({ open: true, kind });
     if (authNoticeTimerRef.current) {
       window.clearTimeout(authNoticeTimerRef.current);
@@ -69,12 +72,25 @@ export function Navbar() {
       setAuthNotice((prev) => ({ ...prev, open: false }));
       authNoticeTimerRef.current = null;
     }, 5000);
-    navigate('/login');
+    const targetMap: Record<typeof kind, string> = {
+      saved: '/listings?saved=true',
+      post: '/post-property',
+      messages: '/messages',
+      refer: '/refer',
+      'smart-matches': '/listings?smart=true',
+    };
+    const target = targetMap[kind] || '/';
+    sessionStorage.setItem('flatx_post_login_redirect', target);
+    navigate(`/login?redirect=${encodeURIComponent(target)}`, {
+      state: { from: target },
+    });
   };
 
   useEffect(() => {
     const handleAuthNotice = (e: Event) => {
-      const detail = (e as CustomEvent<{ kind?: 'saved' | 'post' | 'messages' | 'refer' }>).detail;
+      const detail = (
+        e as CustomEvent<{ kind?: 'saved' | 'post' | 'messages' | 'refer' | 'smart-matches' }>
+      ).detail;
       triggerAuthNoticeAndLogin(detail?.kind || 'saved');
     };
     window.addEventListener('flatx-auth-notice', handleAuthNotice);
@@ -242,6 +258,7 @@ export function Navbar() {
             <>
               <Link
                 to="/login"
+                onClick={() => sessionStorage.removeItem('flatx_post_login_redirect')}
                 className="hidden md:inline-flex items-center justify-center px-5 py-2 text-[13px] font-semibold text-[#051320] bg-white/95 border border-white rounded-full shadow-[0_2px_10px_rgba(5,19,32,0.07)] hover:bg-white hover:shadow-[0_4px_12px_rgba(5,19,32,0.1)] transition-all whitespace-nowrap shrink-0"
               >
                 Login
@@ -249,6 +266,7 @@ export function Navbar() {
 
               <Link
                 to="/login?mode=signup"
+                onClick={() => sessionStorage.removeItem('flatx_post_login_redirect')}
                 className="hidden md:inline-flex items-center justify-center gap-1.5 px-5 py-2 text-[13px] font-semibold text-white rounded-full bg-[#154E33] hover:bg-[#11402A] shadow-[0_4px_14px_rgba(21,78,51,0.3)] transition-all whitespace-nowrap shrink-0"
               >
                 <span>Sign Up</span>
@@ -380,6 +398,8 @@ export function Navbar() {
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#154E33]/12 text-[#154E33] shrink-0">
               {authNotice.kind === 'post' ? (
                 <PlusCircle className="w-3.5 h-3.5" />
+              ) : authNotice.kind === 'smart-matches' ? (
+                <Sparkles className="w-3.5 h-3.5" />
               ) : (
                 <Heart className="w-3.5 h-3.5" />
               )}
@@ -387,6 +407,8 @@ export function Navbar() {
             <span className="text-[12.5px] sm:text-[13px] font-medium text-[#051320]">
               {authNotice.kind === 'post'
                 ? 'Please login to post your property'
+                : authNotice.kind === 'smart-matches'
+                ? 'Please login to use Smart Matches'
                 : authNotice.kind === 'messages'
                 ? 'Please login to view your messages'
                 : authNotice.kind === 'refer'

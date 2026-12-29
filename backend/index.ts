@@ -189,6 +189,158 @@ app.post('/api/listings', async (req, res) => {
   }
 });
 
+// In-memory OTP store for local phone authentication (5-minute TTL)
+const otpStore = new Map<string, { code: string; expiresAt: number; name: string }>();
+
+function normalizeIndianPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length > 10 && (digits.startsWith('91') || digits.startsWith('0'))) {
+    return digits.slice(-10);
+  }
+  return digits;
+}
+
+app.post('/api/auth/send-otp', async (req, res) => {
+  try {
+    const rawPhone = String(req.body?.phone || '');
+    const phone = normalizeIndianPhone(rawPhone);
+    const fullName = String(req.body?.fullName || '').trim() || 'FlatX Member';
+    const mode = String(req.body?.mode || 'login').trim();
+    const referralCode = String(req.body?.referralCode || '').trim();
+
+    if (phone.length !== 10) {
+      res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+      return;
+    }
+
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    otpStore.set(phone, {
+      code,
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      name: fullName,
+    });
+
+    console.log(`[FlatX OTP] Generated OTP ${code} for +91-${phone} (${mode})`);
+
+    let smsDelivered = false;
+    const fast2SmsKey = process.env.FAST2SMS_API_KEY?.trim();
+    const twilioSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+    const twilioToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+    const twilioFrom = process.env.TWILIO_PHONE_NUMBER?.trim();
+
+    if (fast2SmsKey) {
+      const smsRes = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+        method: 'POST',
+        headers: {
+          authorization: fast2SmsKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          route: 'otp',
+          variables_values: code,
+          numbers: phone,
+        }),
+      });
+      if (!smsRes.ok) {
+        throw new Error('Failed to send SMS via Fast2SMS.');
+      }
+      smsDelivered = true;
+    } else if (twilioSid && twilioToken && twilioFrom) {
+      const form = new URLSearchParams({
+        To: `+91${phone}`,
+        From: twilioFrom,
+        Body: `Your FlatX verification OTP is ${code}. Valid for 5 minutes.`,
+      });
+      const auth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64');
+      const smsRes = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${twilioSid}/Messages.json`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: form.toString(),
+        }
+      );
+      if (!smsRes.ok) {
+        throw new Error('Failed to send SMS via Twilio.');
+      }
+      smsDelivered = true;
+    }
+
+    try {
+      const db = getPool();
+      const [existing] = await db.query<RowDataPacket[]>(
+        'SELECT id FROM `users_leads` WHERE phone LIKE ? LIMIT 1',
+        [`%${phone}`]
+      );
+      if (existing.length === 0) {
+        await db.query(
+          'INSERT INTO `users_leads` (full_name, phone, auth_mode, referral_code, status) VALUES (?, ?, ?, ?, ?)',
+          [fullName, `+91-${phone}`, mode, referralCode || null, 'otp_sent']
+        );
+      }
+    } catch {
+      // Non-fatal if DB insert fails
+    }
+
+    res.json({
+      sent: true,
+      smsDelivered,
+      phone,
+      ...(smsDelivered ? {} : { otp: code }),
+    });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+app.post('/api/auth/verify-otp', async (req, res) => {
+  try {
+    const phone = normalizeIndianPhone(String(req.body?.phone || ''));
+    const code = String(req.body?.otp || '').replace(/\D/g, '');
+
+    if (phone.length !== 10 || code.length < 4) {
+      res.status(400).json({ error: 'Valid phone number and 4-digit OTP are required.' });
+      return;
+    }
+
+    const entry = otpStore.get(phone);
+    if (!entry) {
+      res.status(400).json({ error: 'No active OTP for this number. Please click Send OTP.' });
+      return;
+    }
+    if (Date.now() > entry.expiresAt) {
+      otpStore.delete(phone);
+      res.status(400).json({ error: 'OTP expired. Please request a new OTP.' });
+      return;
+    }
+
+    if (entry.code !== code) {
+      res.status(401).json({ error: 'Invalid OTP. Please enter the exact OTP sent to your number.' });
+      return;
+    }
+
+    const verifiedName = entry?.name || String(req.body?.fullName || '').trim() || 'FlatX Member';
+    otpStore.delete(phone);
+
+    try {
+      const db = getPool();
+      await db.query('UPDATE `users_leads` SET status = ? WHERE phone LIKE ?', [
+        'verified',
+        `%${phone}`,
+      ]);
+    } catch {
+      // Non-fatal
+    }
+
+    res.json({ verified: true, user: { name: verifiedName, phone } });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
 // Admin Login (Email + Password)
 app.post('/api/admin/login', async (req, res) => {
   try {

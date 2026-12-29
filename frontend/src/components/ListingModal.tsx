@@ -168,7 +168,12 @@ export function ListingModal({ listing, onClose }: ListingModalProps) {
     setProfileContactOpen(false);
     setProfileModalOpen(false);
     onClose();
-    navigate(user ? '/messages' : '/login');
+    if (user) {
+      navigate('/messages');
+    } else {
+      sessionStorage.setItem('flatx_post_login_redirect', '/messages');
+      navigate('/login?redirect=%2Fmessages');
+    }
   };
 
   const renderContactDropdown = (alignRight = false) => (
@@ -1025,7 +1030,8 @@ export function ListingModal({ listing, onClose }: ListingModalProps) {
                     onClick={() => {
                       setSavePopup({ open: false, saved: false });
                       onClose();
-                      navigate('/login');
+                      sessionStorage.setItem('flatx_post_login_redirect', '/listings?saved=true');
+                      navigate('/login?redirect=%2Flistings%3Fsaved%3Dtrue');
                     }}
                     className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#154E33] text-white text-[12px] font-semibold hover:bg-[#11402A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >

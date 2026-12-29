@@ -55,6 +55,9 @@ export function LoginPage() {
   const [showReferral, setShowReferral] = useState(false);
   const [referralCode, setReferralCode] = useState('');
   const [otp, setOtp] = useState('');
+  const [sentOtpCode, setSentOtpCode] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
   const [step, setStep] = useState<'phone' | 'otp' | 'success'>('phone');
   const [error, setError] = useState('');
 
@@ -73,12 +76,22 @@ export function LoginPage() {
     setStep('phone');
     setOtp('');
     setError('');
+    const currentRedirect = searchParams.get('redirect');
+    const nextParams: Record<string, string> = {};
+    if (nextMode === 'signup') nextParams.mode = 'signup';
+    if (currentRedirect) nextParams.redirect = currentRedirect;
+
     if (nextMode === 'signup') {
-      setSearchParams({ mode: 'signup' }, { replace: true });
+      setSearchParams(nextParams, { replace: true });
     } else {
-      setSearchParams({}, { replace: true });
+      setSearchParams(nextParams, { replace: true });
       if (location.pathname === '/signup') {
-        navigate('/login', { replace: true });
+        navigate(
+          currentRedirect
+            ? `/login?redirect=${encodeURIComponent(currentRedirect)}`
+            : '/login',
+          { replace: true }
+        );
       }
     }
   };
@@ -186,33 +199,109 @@ export function LoginPage() {
     window.scrollTo({ top: targetY, behavior: 'smooth' });
   };
 
-  const handleSendOtp = (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (resendTimer <= 0) return;
+    const id = window.setTimeout(() => setResendTimer((t) => t - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [resendTimer]);
+
+  const normalizePhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length > 10 && (digits.startsWith('91') || digits.startsWith('0'))) {
+      return digits.slice(-10);
+    }
+    return digits;
+  };
+
+  const requestOtp = async () => {
     if (isSignup && !fullName.trim()) {
       setError('Please enter your full name.');
       return;
     }
-    const cleaned = phone.replace(/\D/g, '');
+    const cleaned = normalizePhone(phone);
     if (cleaned.length !== 10) {
       setError('Please enter a valid 10-digit mobile number.');
       return;
     }
+    setPhone(cleaned);
     setError('');
-    setStep('otp');
+    setOtpSending(true);
+    try {
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleaned,
+          fullName: fullName.trim() || 'FlatX Member',
+          mode: isSignup ? 'signup' : 'login',
+          referralCode: referralCode.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error || 'Could not send OTP. Please try again.');
+        setOtpSending(false);
+        return;
+      }
+      setSentOtpCode(data.otp ? String(data.otp) : '');
+      setOtp('');
+      setStep('otp');
+      setResendTimer(30);
+    } catch {
+      setError('Backend server is unreachable. Please make sure `npm run server` is running.');
+    } finally {
+      setOtpSending(false);
+    }
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await requestOtp();
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedOtp = otp.replace(/\D/g, '');
     if (cleanedOtp.length < 4) {
-      setError('Please enter the 4–6 digit demo OTP (e.g. 1234).');
+      setError('Please enter the 4-digit OTP sent to your number.');
+      return;
+    }
+    try {
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: normalizePhone(phone),
+          otp: cleanedOtp,
+          fullName: fullName.trim() || 'FlatX Member',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.verified) {
+        setError(data?.error || 'Invalid OTP. Please enter the exact OTP sent to your number.');
+        return;
+      }
+    } catch {
+      setError('Backend verification failed. Please try again.');
       return;
     }
     setError('');
-    loginUser({ name: fullName.trim() || 'FlatX Member', phone: phone.replace(/\D/g, '') });
+    loginUser({ name: fullName.trim() || 'FlatX Member', phone: normalizePhone(phone) });
     setStep('success');
+    const redirectParam = searchParams.get('redirect');
+    const stateFrom = (location.state as { from?: string } | null)?.from;
+    const storedRedirect = sessionStorage.getItem('flatx_post_login_redirect');
+    sessionStorage.removeItem('flatx_post_login_redirect');
+    const rawTarget = redirectParam || stateFrom || storedRedirect || '/';
+    const safeTarget =
+      rawTarget.startsWith('/') && !rawTarget.startsWith('/login') && !rawTarget.startsWith('/signup')
+        ? rawTarget
+        : '/';
     window.setTimeout(() => {
-      navigate('/profile');
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      navigate(safeTarget, { replace: true });
     }, 1100);
   };
 
@@ -385,15 +474,42 @@ export function LoginPage() {
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-5 rounded-xl bg-[#2B6644] hover:bg-[#235438] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(43,102,68,0.28)] transition-all cursor-pointer"
+                    disabled={otpSending}
+                    className="w-full py-3.5 px-5 rounded-xl bg-[#2B6644] hover:bg-[#235438] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(43,102,68,0.28)] transition-all cursor-pointer"
                   >
-                    <span>{isSignup ? 'Send OTP for Signup' : 'Send OTP for Login'}</span>
+                    <span>
+                      {otpSending
+                        ? 'Sending OTP...'
+                        : isSignup
+                        ? 'Send OTP for Signup'
+                        : 'Send OTP for Login'}
+                    </span>
                   </button>
                 </form>
               )}
 
               {step === 'otp' && (
                 <form onSubmit={handleVerifyOtp}>
+                  {/* Sent OTP Confirmation Banner */}
+                  {sentOtpCode && (
+                    <div className="mb-3.5 px-3.5 py-2.5 rounded-xl bg-[#ECFDF1] border border-[#A6F4C5] flex items-center justify-between gap-2 text-xs">
+                      <span className="text-[#046A28] font-medium">
+                        OTP sent to +91 {phone}:{' '}
+                        <strong className="font-mono text-sm tracking-widest">{sentOtpCode}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtp(sentOtpCode);
+                          setError('');
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#154E33] text-white text-[11px] font-semibold hover:bg-[#11402A] transition-colors cursor-pointer shrink-0"
+                      >
+                        Auto-fill
+                      </button>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between mb-2">
                     <label
                       htmlFor="login-otp"
@@ -425,7 +541,7 @@ export function LoginPage() {
                       setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
                       if (error) setError('');
                     }}
-                    placeholder="Enter 4–6 digit OTP (demo: 1234)"
+                    placeholder="Enter 4-digit OTP"
                     className="w-full px-4 py-3 text-sm text-[#111827] placeholder:text-[#9CA3AF] bg-white border border-[#D1D5DB] rounded-xl focus:outline-none focus:border-[#2B6644] focus:ring-2 focus:ring-[#2B6644]/20 tracking-widest tabular-nums"
                   />
 
@@ -433,9 +549,24 @@ export function LoginPage() {
                     <p className="mt-2 text-xs font-medium text-[#DC2626]">{error}</p>
                   )}
 
+                  <div className="mt-2.5 flex items-center justify-between text-xs text-[#6B7280]">
+                    <span>Didn&apos;t receive the code?</span>
+                    {resendTimer > 0 ? (
+                      <span className="tabular-nums font-medium">Resend in {resendTimer}s</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={requestOtp}
+                        className="font-semibold text-[#154E33] hover:underline cursor-pointer"
+                      >
+                        Resend OTP
+                      </button>
+                    )}
+                  </div>
+
                   <button
                     type="submit"
-                    className="mt-5 w-full py-3.5 px-5 rounded-xl bg-[#2B6644] hover:bg-[#235438] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="mt-4 w-full py-3.5 px-5 rounded-xl bg-[#2B6644] hover:bg-[#235438] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
                   >
                     <span>{isSignup ? 'Verify & Sign Up' : 'Verify & Log In'}</span>
                     <ArrowRight className="w-4 h-4" />
