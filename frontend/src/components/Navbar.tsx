@@ -128,7 +128,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full pt-2.5 pb-2 px-3 sm:px-5 lg:px-8 bg-transparent">
       <div
-        className={`relative overflow-hidden w-full mx-auto h-14 sm:h-[60px] px-4 sm:px-6 rounded-full flex items-center justify-between gap-4 border transition-all duration-500 backdrop-blur-xl ${heroVideoActive || !scrolled
+        className={`relative overflow-hidden w-full mx-auto h-14 sm:h-[60px] px-4 sm:px-6 lg:px-7 rounded-full flex items-center justify-between gap-2.5 xl:gap-3.5 border transition-all duration-500 backdrop-blur-xl ${heroVideoActive || !scrolled
           ? 'bg-white/25 border-white/45 shadow-[0_8px_28px_rgba(5,19,32,0.1)]'
           : 'bg-white/70 border-white/85 shadow-[0_10px_32px_rgba(5,19,32,0.1)]'
           }`}
@@ -188,7 +188,7 @@ export function Navbar() {
                         ? isActive && !isSavedRoute
                         : isActive;
                   const highlight = isItemActive && !item.badge;
-                  return `relative inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-all whitespace-nowrap shrink-0 ${highlight
+                  return `relative inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium transition-all whitespace-nowrap shrink-0 ${highlight
                     ? 'bg-[#FAF7F2] text-[#154E33] font-semibold shadow-[0_2px_8px_rgba(5,19,32,0.06)]'
                     : 'text-[#1E293B] hover:text-[#051320] hover:bg-white/80'
                     }`;
@@ -229,17 +229,17 @@ export function Navbar() {
         </nav>
 
         {/* Right: Vertical Divider + User Profile / Login & Sign Up Buttons */}
-        <div className="relative z-10 flex items-center gap-2.5 shrink-0">
+        <div className="relative z-10 flex items-center gap-2 shrink-0 mr-1 sm:mr-2">
           <span
             aria-hidden="true"
-            className="hidden lg:block h-6 w-px bg-[#051320]/15 mr-1.5"
+            className="hidden lg:block h-6 w-px bg-[#051320]/15 mr-1"
           />
 
           {user ? (
-            <div className="hidden md:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-1.5">
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-2 px-4 py-2 text-[13px] font-semibold text-white rounded-full bg-[#154E33] hover:bg-[#11402A] shadow-[0_4px_14px_rgba(21,78,51,0.3)] whitespace-nowrap shrink-0 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[12.5px] font-semibold text-white rounded-full bg-[#154E33] hover:bg-[#11402A] shadow-[0_4px_14px_rgba(21,78,51,0.3)] whitespace-nowrap shrink-0 transition-colors"
               >
                 <User className="w-3.5 h-3.5" />
                 <span>{user.name}</span>
@@ -248,7 +248,7 @@ export function Navbar() {
                 type="button"
                 onClick={logoutUser}
                 title="Logout"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/95 border border-white text-[#051320] hover:bg-red-50 hover:text-[#DC2626] shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/95 border border-white text-[#051320] hover:bg-red-50 hover:text-[#DC2626] shadow-xs transition-colors cursor-pointer shrink-0"
                 aria-label="Logout"
               >
                 <LogOut className="w-3.5 h-3.5" />
